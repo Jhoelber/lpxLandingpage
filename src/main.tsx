@@ -87,6 +87,10 @@ function Hero() {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
+    videoRef.current?.load();
+  }, []);
+
+  useEffect(() => {
     if (!ready) return undefined;
 
     let frame = 0;
@@ -97,6 +101,7 @@ function Hero() {
 
     video.muted = true;
     video.controls = false;
+    video.load();
     video.pause();
 
     const durationScale = 0.95;
@@ -108,7 +113,8 @@ function Hero() {
       const progress = Math.min(Math.max((0 - rect.top) / scrollable, 0), 1);
 
       if (Math.abs(progress - lastProgress) > 0.001) {
-        video.currentTime = progress * (video.duration || 1);
+        const time = progress * (video.duration || 1);
+        video.currentTime = time;
         lastProgress = progress;
       }
 
@@ -121,18 +127,22 @@ function Hero() {
 
   return (
     <section ref={sectionRef} className="scroll-hero relative bg-lpx-950 text-white">
-      <div className="hero-sticky sticky top-0 grid min-h-[100dvh] overflow-hidden px-5 pb-14 pt-24 md:px-12 lg:px-16">
+      <div className="hero-sticky sticky top-0 grid min-h-[100dvh] overflow-hidden bg-lpx-950 px-5 pb-14 pt-24 md:px-12 lg:px-16">
         <video
           ref={videoRef}
-          className="hero-video absolute inset-0 h-full w-full object-cover"
-          src="/assets/hero-scroll-keyframes.mp4"
+          className="hero-video absolute inset-0 h-full w-full object-cover object-center"
+          poster="/assets/hero-poster-mobile.jpg"
           muted
           playsInline
           preload="auto"
           aria-hidden="true"
           onLoadedMetadata={() => setReady(true)}
-        />
-        <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(10,16,13,.92),rgba(10,16,13,.62)_42%,rgba(10,16,13,.08)),linear-gradient(0deg,rgba(10,16,13,.78),rgba(10,16,13,.2)_54%,rgba(10,16,13,.36))]" />
+          onLoadedData={() => setReady(true)}
+        >
+          <source src="/assets/hero-scroll-mobile-keyframes.mp4" media="(max-width: 767px)" type="video/mp4" />
+          <source src="/assets/hero-scroll-desktop-composite.mp4" type="video/mp4" />
+        </video>
+        <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(10,16,13,.90),rgba(10,16,13,.58)_42%,rgba(10,16,13,.16)),linear-gradient(0deg,rgba(10,16,13,.74),rgba(10,16,13,.12)_54%,rgba(10,16,13,.30))]" />
 
         <header className="absolute inset-x-0 top-0 z-20 flex min-h-18 items-center justify-between border-b border-white/10 bg-lpx-950/35 px-5 py-3 backdrop-blur-xl md:px-12 lg:px-16">
           <a href="#solucao" className="flex items-center gap-3 font-extrabold tracking-normal">

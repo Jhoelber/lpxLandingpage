@@ -32,6 +32,18 @@ a:focus-visible {
   outline-offset: 4px;
 }
 
+.hero-sticky {
+  background-image: url("/assets/hero-poster-wide.jpg");
+  background-position: center;
+  background-size: cover;
+}
+
+@media (max-width: 767px) {
+  .hero-sticky {
+    background-image: url("/assets/hero-poster-mobile.jpg");
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
