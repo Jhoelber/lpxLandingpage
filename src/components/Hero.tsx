@@ -13,7 +13,8 @@ const contactHref =
 
 const heroStartTime = 0.08;
 const mobileBreakpoint = 768;
-const mobileHeroTravelVh = 64;
+const mobileHeroScrollTravelPx = 1800;
+const mobileAnimationEndProgress = 0.9;
 const reloadScrollStorageKey = "lpx:reload-scroll-y";
 const mobileStartResetProgress = 0.025;
 
@@ -44,7 +45,7 @@ export default function Hero() {
       return () => window.removeEventListener("pagehide", storeScrollPosition);
     }
 
-    const heroExtent = window.innerHeight * (1 + mobileHeroTravelVh / 100);
+    const heroExtent = window.innerHeight + mobileHeroScrollTravelPx;
     let reloadScrollY = window.scrollY;
 
     try {
@@ -144,10 +145,12 @@ export default function Hero() {
     };
 
     const updateSectionHeight = () => {
-      const travel = window.innerWidth < mobileBreakpoint ? mobileHeroTravelVh : 94;
+      const isMobile = window.innerWidth < mobileBreakpoint;
       section.style.minHeight = reducedMotion.matches
         ? "100dvh"
-        : `calc(100dvh + ${travel}dvh)`;
+        : isMobile
+          ? `calc(100dvh + ${mobileHeroScrollTravelPx}px)`
+          : "194dvh";
     };
 
     const syncVideo = () => {
@@ -160,9 +163,12 @@ export default function Hero() {
       const rect = section.getBoundingClientRect();
       const scrollable = Math.max(1, rect.height - window.innerHeight);
       const progress = Math.min(Math.max(-rect.top / scrollable, 0), 1);
-      const usableDuration = Math.max(0, video.duration - heroStartTime - 0.04);
-      const targetTime = heroStartTime + progress * usableDuration;
       const isMobile = window.innerWidth < mobileBreakpoint;
+      const animationProgress = isMobile
+        ? Math.min(progress / mobileAnimationEndProgress, 1)
+        : progress;
+      const usableDuration = Math.max(0, video.duration - heroStartTime - 0.04);
+      const targetTime = heroStartTime + animationProgress * usableDuration;
 
       if (isMobile && progress <= mobileStartResetProgress) {
         if (hasLeftStart) {
