@@ -15,6 +15,7 @@ const heroStartTime = 0.08;
 const mobileBreakpoint = 768;
 const mobileHeroTravelVh = 64;
 const reloadScrollStorageKey = "lpx:reload-scroll-y";
+const mobileStartResetProgress = 0.025;
 
 export default function Hero() {
   const sectionRef = useRef<HTMLElement | null>(null);
@@ -104,6 +105,43 @@ export default function Hero() {
 
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let frame: number | null = null;
+    let pendingTime: number | null = null;
+    let seekInProgress = false;
+    let hasLeftStart = false;
+    let resettingMobileDecoder = false;
+
+    const applyPendingSeek = () => {
+      if (pendingTime === null || seekInProgress || resettingMobileDecoder) return;
+
+      const targetTime = pendingTime;
+      pendingTime = null;
+
+      if (Math.abs(video.currentTime - targetTime) <= 0.015) return;
+
+      seekInProgress = true;
+      video.currentTime = targetTime;
+    };
+
+    const queueSeek = (targetTime: number) => {
+      pendingTime = targetTime;
+      applyPendingSeek();
+    };
+
+    const handleSeeked = () => {
+      seekInProgress = false;
+      applyPendingSeek();
+    };
+
+    const resetMobileDecoderAtStart = () => {
+      if (resettingMobileDecoder) return;
+
+      resettingMobileDecoder = true;
+      pendingTime = null;
+      seekInProgress = false;
+      setReady(false);
+      video.pause();
+      video.load();
+    };
 
     const updateSectionHeight = () => {
       const travel = window.innerWidth < mobileBreakpoint ? mobileHeroTravelVh : 94;
@@ -115,7 +153,7 @@ export default function Hero() {
     const syncVideo = () => {
       frame = null;
       if (reducedMotion.matches) {
-        video.currentTime = heroStartTime;
+        queueSeek(heroStartTime);
         return;
       }
 
@@ -124,10 +162,21 @@ export default function Hero() {
       const progress = Math.min(Math.max(-rect.top / scrollable, 0), 1);
       const usableDuration = Math.max(0, video.duration - heroStartTime - 0.04);
       const targetTime = heroStartTime + progress * usableDuration;
+      const isMobile = window.innerWidth < mobileBreakpoint;
 
-      if (Math.abs(video.currentTime - targetTime) > 0.015) {
-        video.currentTime = targetTime;
+      if (isMobile && progress <= mobileStartResetProgress) {
+        if (hasLeftStart) {
+          hasLeftStart = false;
+          resetMobileDecoderAtStart();
+          return;
+        }
+
+        queueSeek(heroStartTime);
+        return;
       }
+
+      if (progress > mobileStartResetProgress) hasLeftStart = true;
+      queueSeek(targetTime);
     };
 
     const requestSync = () => {
@@ -141,17 +190,27 @@ export default function Hero() {
 
     video.muted = true;
     video.pause();
+    video.addEventListener("seeked", handleSeeked);
     updateSectionHeight();
     requestSync();
 
     window.addEventListener("scroll", requestSync, { passive: true });
+    window.addEventListener("scrollend", requestSync, { passive: true });
+    window.addEventListener("touchend", requestSync, { passive: true });
     window.addEventListener("resize", handleResize, { passive: true });
     reducedMotion.addEventListener("change", handleResize);
+    window.visualViewport?.addEventListener("resize", handleResize, { passive: true });
+    window.visualViewport?.addEventListener("scroll", requestSync, { passive: true });
 
     return () => {
+      video.removeEventListener("seeked", handleSeeked);
       window.removeEventListener("scroll", requestSync);
+      window.removeEventListener("scrollend", requestSync);
+      window.removeEventListener("touchend", requestSync);
       window.removeEventListener("resize", handleResize);
       reducedMotion.removeEventListener("change", handleResize);
+      window.visualViewport?.removeEventListener("resize", handleResize);
+      window.visualViewport?.removeEventListener("scroll", requestSync);
       if (frame !== null) window.cancelAnimationFrame(frame);
     };
   }, [ready]);
@@ -165,7 +224,7 @@ export default function Hero() {
           poster="/assets/hero-poster-mobile.jpg"
           muted
           playsInline
-          preload="metadata"
+          preload="auto"
           aria-hidden="true"
           onLoadedMetadata={(event) => {
             const video = event.currentTarget;
