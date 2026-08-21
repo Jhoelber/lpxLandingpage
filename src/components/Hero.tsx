@@ -13,6 +13,8 @@ const contactHref =
 
 const heroStartTime = 0.08;
 const mobileBreakpoint = 768;
+const mobileHeroVideoSrc = "/assets/hero-scroll-mobile-keyframes.mp4";
+const desktopHeroVideoSrc = "/assets/hero-scroll-desktop-composite.mp4";
 const mobileHeroScrollTravelPx = 1800;
 const mobileAnimationEndProgress = 0.9;
 const reloadScrollStorageKey = "lpx:reload-scroll-y";
@@ -22,8 +24,30 @@ export default function Hero() {
   const sectionRef = useRef<HTMLElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const decoderPrimedRef = useRef(false);
+  const [heroVideoSrc, setHeroVideoSrc] = useState(() =>
+    typeof window !== "undefined" &&
+    window.matchMedia(`(max-width: ${mobileBreakpoint - 1}px)`).matches
+      ? mobileHeroVideoSrc
+      : desktopHeroVideoSrc,
+  );
   const [ready, setReady] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+
+  useEffect(() => {
+    const mobileMedia = window.matchMedia(`(max-width: ${mobileBreakpoint - 1}px)`);
+
+    const updateVideoSource = () => {
+      const nextSource = mobileMedia.matches ? mobileHeroVideoSrc : desktopHeroVideoSrc;
+      if (nextSource === heroVideoSrc) return;
+
+      decoderPrimedRef.current = false;
+      setReady(false);
+      setHeroVideoSrc(nextSource);
+    };
+
+    mobileMedia.addEventListener("change", updateVideoSource);
+    return () => mobileMedia.removeEventListener("change", updateVideoSource);
+  }, [heroVideoSrc]);
 
   useLayoutEffect(() => {
     const storeScrollPosition = () => {
@@ -117,21 +141,21 @@ export default function Hero() {
       }
 
       priming = true;
-      const restoreTime = video.currentTime;
       const playAttempt = video.play();
 
       void playAttempt
         .then(() => {
-          decoderPrimedRef.current = true;
-
           const finishPriming = () => {
-            if (cancelled) return;
+            if (cancelled || !priming) return;
+            if (primeFrame !== null && typeof video.cancelVideoFrameCallback === "function") {
+              video.cancelVideoFrameCallback(primeFrame);
+            }
             if (primeFallback !== null) window.clearTimeout(primeFallback);
             primeFallback = null;
             primeFrame = null;
             priming = false;
+            decoderPrimedRef.current = true;
             video.pause();
-            video.currentTime = restoreTime;
             setReady(true);
           };
 
@@ -161,7 +185,7 @@ export default function Hero() {
         video.cancelVideoFrameCallback(primeFrame);
       }
     };
-  }, []);
+  }, [heroVideoSrc]);
 
   useEffect(() => {
     if (!ready) return;
@@ -236,6 +260,7 @@ export default function Hero() {
       pendingTime = null;
       seekInProgress = false;
       clearPresentedFrameWait();
+      decoderPrimedRef.current = false;
       setReady(false);
       video.pause();
       video.load();
@@ -323,9 +348,15 @@ export default function Hero() {
     <section ref={sectionRef} className="scroll-hero relative bg-lpx-950 text-white">
       <div className="hero-sticky sticky top-0 grid min-h-dvh overflow-hidden px-5 pb-10 pt-24 sm:px-8 md:px-12 md:pb-14 lg:px-16">
         <video
+          key={heroVideoSrc}
           ref={videoRef}
+          src={heroVideoSrc}
           className={`hero-video absolute inset-0 h-full w-full object-cover object-center ${ready ? "opacity-100" : "opacity-0"}`}
-          poster="/assets/hero-poster-mobile.jpg"
+          poster={
+            heroVideoSrc === mobileHeroVideoSrc
+              ? "/assets/hero-poster-mobile.jpg"
+              : "/assets/hero-poster-wide.jpg"
+          }
           muted
           autoPlay
           playsInline
@@ -335,18 +366,12 @@ export default function Hero() {
             const video = event.currentTarget;
             video.currentTime = Math.min(heroStartTime, Math.max(0, video.duration - 0.04));
           }}
-          onSeeked={() => setReady(true)}
-          onPlaying={() => {
-            decoderPrimedRef.current = true;
+          onSeeked={(event) => {
+            if (typeof event.currentTarget.requestVideoFrameCallback !== "function") {
+              setReady(true);
+            }
           }}
-        >
-          <source
-            src="/assets/hero-scroll-mobile-keyframes.mp4"
-            media="(max-width: 767px)"
-            type="video/mp4"
-          />
-          <source src="/assets/hero-scroll-desktop-composite.mp4" type="video/mp4" />
-        </video>
+        />
         <div className="hero-overlay absolute inset-0" />
 
         <header className="absolute inset-x-0 top-0 z-30 border-b border-white/12 bg-lpx-950/60 backdrop-blur-xl">
