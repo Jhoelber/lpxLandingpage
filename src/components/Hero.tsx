@@ -17,6 +17,8 @@ const mobileHeroVideoSrc = "/assets/hero-scroll-mobile-keyframes.mp4";
 const desktopHeroVideoSrc = "/assets/hero-scroll-desktop-composite.mp4";
 const mobileHeroScrollTravelPx = 1800;
 const mobileAnimationEndProgress = 0.9;
+const mobileVideoFrameRate = 24;
+const mobileSeekIntervalMs = 1000 / mobileVideoFrameRate;
 const reloadScrollStorageKey = "lpx:reload-scroll-y";
 const mobileStartResetProgress = 0.025;
 
@@ -31,6 +33,7 @@ export default function Hero() {
       : desktopHeroVideoSrc,
   );
   const [ready, setReady] = useState(false);
+  const [seekingStartFrame, setSeekingStartFrame] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
@@ -42,6 +45,7 @@ export default function Hero() {
 
       decoderPrimedRef.current = false;
       setReady(false);
+      setSeekingStartFrame(false);
       setHeroVideoSrc(nextSource);
     };
 
@@ -200,7 +204,9 @@ export default function Hero() {
     let pendingTime: number | null = null;
     let seekInProgress = false;
     let hasLeftStart = false;
-    let resettingMobileDecoder = false;
+    let activeSeekTime: number | null = null;
+    let lastMobileSeekAt = Number.NEGATIVE_INFINITY;
+    let forceNextSync = false;
     let presentedFrameCallback: number | null = null;
     let presentedFrameFallback: number | null = null;
 
@@ -220,18 +226,30 @@ export default function Hero() {
       if (!seekInProgress) return;
       clearPresentedFrameWait();
       seekInProgress = false;
+      const completedTime = activeSeekTime;
+      activeSeekTime = null;
+      if (completedTime !== null && completedTime <= heroStartTime + 0.02) {
+        setSeekingStartFrame(false);
+      }
       applyPendingSeek();
     }
 
     function applyPendingSeek() {
-      if (pendingTime === null || seekInProgress || resettingMobileDecoder) return;
+      if (pendingTime === null || seekInProgress) return;
 
       const targetTime = pendingTime;
       pendingTime = null;
 
-      if (Math.abs(activeVideo.currentTime - targetTime) <= 0.015) return;
+      const minimumSeekDifference =
+        window.innerWidth < mobileBreakpoint ? 0.75 / mobileVideoFrameRate : 0.015;
+
+      if (Math.abs(activeVideo.currentTime - targetTime) <= minimumSeekDifference) {
+        if (targetTime <= heroStartTime + 0.02) setSeekingStartFrame(false);
+        return;
+      }
 
       seekInProgress = true;
+      activeSeekTime = targetTime;
 
       if (typeof activeVideo.requestVideoFrameCallback === "function") {
         presentedFrameCallback = activeVideo.requestVideoFrameCallback(() => {
@@ -253,17 +271,9 @@ export default function Hero() {
       if (typeof video.requestVideoFrameCallback !== "function") completeSeek();
     };
 
-    const resetMobileDecoderAtStart = () => {
-      if (resettingMobileDecoder) return;
-
-      resettingMobileDecoder = true;
-      pendingTime = null;
-      seekInProgress = false;
-      clearPresentedFrameWait();
-      decoderPrimedRef.current = false;
-      setReady(false);
-      video.pause();
-      video.load();
+    const seekMobileVideoToStart = () => {
+      setSeekingStartFrame(true);
+      queueSeek(heroStartTime);
     };
 
     const updateSectionHeight = () => {
@@ -275,7 +285,7 @@ export default function Hero() {
           : "194dvh";
     };
 
-    const syncVideo = () => {
+    const syncVideo = (timestamp: number) => {
       frame = null;
       if (reducedMotion.matches) {
         queueSeek(heroStartTime);
@@ -292,10 +302,24 @@ export default function Hero() {
       const usableDuration = Math.max(0, video.duration - heroStartTime - 0.04);
       const targetTime = heroStartTime + animationProgress * usableDuration;
 
+      const forceSync = forceNextSync;
+      forceNextSync = false;
+
+      if (
+        isMobile &&
+        !forceSync &&
+        progress > mobileStartResetProgress &&
+        timestamp - lastMobileSeekAt < mobileSeekIntervalMs
+      ) {
+        return;
+      }
+
+      if (isMobile) lastMobileSeekAt = timestamp;
+
       if (isMobile && progress <= mobileStartResetProgress) {
         if (hasLeftStart) {
           hasLeftStart = false;
-          resetMobileDecoderAtStart();
+          seekMobileVideoToStart();
           return;
         }
 
@@ -311,9 +335,14 @@ export default function Hero() {
       if (frame === null) frame = window.requestAnimationFrame(syncVideo);
     };
 
+    const requestForcedSync = () => {
+      forceNextSync = true;
+      requestSync();
+    };
+
     const handleResize = () => {
       updateSectionHeight();
-      requestSync();
+      requestForcedSync();
     };
 
     video.muted = true;
@@ -323,8 +352,8 @@ export default function Hero() {
     requestSync();
 
     window.addEventListener("scroll", requestSync, { passive: true });
-    window.addEventListener("scrollend", requestSync, { passive: true });
-    window.addEventListener("touchend", requestSync, { passive: true });
+    window.addEventListener("scrollend", requestForcedSync, { passive: true });
+    window.addEventListener("touchend", requestForcedSync, { passive: true });
     window.addEventListener("resize", handleResize, { passive: true });
     reducedMotion.addEventListener("change", handleResize);
     window.visualViewport?.addEventListener("resize", handleResize, { passive: true });
@@ -333,8 +362,8 @@ export default function Hero() {
     return () => {
       video.removeEventListener("seeked", handleSeeked);
       window.removeEventListener("scroll", requestSync);
-      window.removeEventListener("scrollend", requestSync);
-      window.removeEventListener("touchend", requestSync);
+      window.removeEventListener("scrollend", requestForcedSync);
+      window.removeEventListener("touchend", requestForcedSync);
       window.removeEventListener("resize", handleResize);
       reducedMotion.removeEventListener("change", handleResize);
       window.visualViewport?.removeEventListener("resize", handleResize);
@@ -351,7 +380,7 @@ export default function Hero() {
           key={heroVideoSrc}
           ref={videoRef}
           src={heroVideoSrc}
-          className={`hero-video absolute inset-0 h-full w-full object-cover object-center ${ready ? "opacity-100" : "opacity-0"}`}
+          className={`hero-video absolute inset-0 h-full w-full object-cover object-center ${ready && !seekingStartFrame ? "opacity-100" : "opacity-0"}`}
           poster={
             heroVideoSrc === mobileHeroVideoSrc
               ? "/assets/hero-poster-mobile.jpg"
