@@ -1,4 +1,10 @@
 import { useEffect, useRef, useState } from "react";
+import heroDesktopMp4 from "../assets/hero-desktop.mp4";
+import heroDesktopWebm from "../assets/hero-desktop.webm";
+import heroMobileMp4 from "../assets/hero-mobile.mp4";
+import heroMobileWebm from "../assets/hero-mobile.webm";
+import heroPosterDesktop from "../assets/hero-poster-desktop.avif";
+import heroPosterMobile from "../assets/hero-poster-mobile.avif";
 
 const navLinks = [
   ["Solução", "#solucao"],
@@ -15,17 +21,31 @@ const heroStartTime = 0.08;
 const mobileBreakpoint = 768;
 const heroVideoSources = {
   mobile: {
-    webm: "/assets/hero-scroll-mobile-keyframes.webm",
-    mp4: "/assets/hero-scroll-mobile-keyframes.mp4",
-    poster: "/assets/hero-poster-mobile.webp",
+    webm: heroMobileWebm,
+    mp4: heroMobileMp4,
+    poster: heroPosterMobile,
   },
   desktop: {
-    webm: "/assets/hero-scroll-desktop-composite.webm",
-    mp4: "/assets/hero-scroll-desktop-composite.mp4",
-    poster: "/assets/hero-poster-wide.webp",
+    webm: heroDesktopWebm,
+    mp4: heroDesktopMp4,
+    poster: heroPosterDesktop,
   },
 } as const;
 const desktopSeekFrameRate = 24;
+
+type NetworkInformation = {
+  effectiveType?: string;
+  saveData?: boolean;
+};
+
+function shouldUsePosterOnly() {
+  const connection = (navigator as Navigator & { connection?: NetworkInformation }).connection;
+  return Boolean(
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      connection?.saveData ||
+      connection?.effectiveType?.includes("2g"),
+  );
+}
 
 export default function Hero() {
   const sectionRef = useRef<HTMLElement | null>(null);
@@ -38,8 +58,48 @@ export default function Hero() {
       : "desktop",
   );
   const heroVideo = heroVideoSources[heroVideoVariant];
+  const [videoEnabled, setVideoEnabled] = useState(heroVideoVariant === "desktop");
   const [ready, setReady] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMenuOpen(false);
+    };
+
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [menuOpen]);
+
+  useEffect(() => {
+    if (heroVideoVariant === "desktop") {
+      setVideoEnabled(true);
+      return;
+    }
+
+    setVideoEnabled(false);
+    if (shouldUsePosterOnly()) return;
+
+    const idleWindow = window as Window & {
+      cancelIdleCallback?: (handle: number) => void;
+      requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number;
+    };
+    let timeout: number | null = null;
+    let idleCallback: number | null = null;
+
+    if (idleWindow.requestIdleCallback) {
+      idleCallback = idleWindow.requestIdleCallback(() => setVideoEnabled(true), { timeout: 900 });
+    } else {
+      timeout = window.setTimeout(() => setVideoEnabled(true), 450);
+    }
+
+    return () => {
+      if (timeout !== null) window.clearTimeout(timeout);
+      if (idleCallback !== null) idleWindow.cancelIdleCallback?.(idleCallback);
+    };
+  }, [heroVideoVariant]);
 
   useEffect(() => {
     const mobileMedia = window.matchMedia(`(max-width: ${mobileBreakpoint - 1}px)`);
@@ -132,7 +192,7 @@ export default function Hero() {
         video.cancelVideoFrameCallback(primeFrame);
       }
     };
-  }, [heroVideoVariant]);
+  }, [heroVideoVariant, videoEnabled]);
 
   useEffect(() => {
     if (!ready) return;
@@ -154,6 +214,7 @@ export default function Hero() {
           return;
         }
 
+        if (video.ended) video.currentTime = heroStartTime;
         void video.play().catch((error: DOMException) => {
           if (error.name !== "AbortError" && error.name !== "NotAllowedError") {
             console.warn("Não foi possível iniciar o vídeo da hero no mobile.", error);
@@ -319,35 +380,36 @@ export default function Hero() {
       clearPresentedFrameWait();
       if (frame !== null) window.cancelAnimationFrame(frame);
     };
-  }, [ready, heroVideoVariant]);
+  }, [ready, heroVideoVariant, videoEnabled]);
 
   return (
     <section ref={sectionRef} className="scroll-hero relative bg-lpx-950 text-white">
       <div className="hero-sticky sticky top-0 grid min-h-dvh overflow-hidden px-5 pb-10 pt-24 sm:px-8 md:px-12 md:pb-14 lg:px-16">
-        <video
-          key={heroVideoVariant}
-          ref={videoRef}
-          className={`hero-video absolute inset-0 h-full w-full object-cover object-center ${ready ? "opacity-100" : "opacity-0"}`}
-          poster={heroVideo.poster}
-          muted
-          autoPlay
-          loop={heroVideoVariant === "mobile"}
-          playsInline
-          preload="auto"
-          aria-hidden="true"
-          onLoadedMetadata={(event) => {
-            const video = event.currentTarget;
-            video.currentTime = Math.min(heroStartTime, Math.max(0, video.duration - 0.04));
-          }}
-          onSeeked={(event) => {
-            if (typeof event.currentTarget.requestVideoFrameCallback !== "function") {
-              setReady(true);
-            }
-          }}
-        >
-          <source src={heroVideo.webm} type="video/webm; codecs=vp9" />
-          <source src={heroVideo.mp4} type="video/mp4" />
-        </video>
+        {videoEnabled && (
+          <video
+            key={heroVideoVariant}
+            ref={videoRef}
+            className={`hero-video absolute inset-0 h-full w-full object-cover object-center ${ready ? "opacity-100" : "opacity-0"}`}
+            poster={heroVideo.poster}
+            muted
+            autoPlay
+            playsInline
+            preload={heroVideoVariant === "mobile" ? "metadata" : "auto"}
+            aria-hidden="true"
+            onLoadedMetadata={(event) => {
+              const video = event.currentTarget;
+              video.currentTime = Math.min(heroStartTime, Math.max(0, video.duration - 0.04));
+            }}
+            onSeeked={(event) => {
+              if (typeof event.currentTarget.requestVideoFrameCallback !== "function") {
+                setReady(true);
+              }
+            }}
+          >
+            <source src={heroVideo.webm} type="video/webm; codecs=vp9" />
+            <source src={heroVideo.mp4} type="video/mp4" />
+          </video>
+        )}
         <div className="hero-overlay absolute inset-0" />
 
         <header className="absolute inset-x-0 top-0 z-30 border-b border-white/12 bg-lpx-950/85 md:bg-lpx-950/60 md:backdrop-blur-xl">
@@ -370,7 +432,7 @@ export default function Hero() {
             <div className="flex shrink-0 items-center gap-2">
               <button
                 type="button"
-                className="min-h-11 border border-white/22 px-4 text-sm font-extrabold text-white xl:hidden"
+                className="min-h-11 rounded-md border border-white/22 px-4 text-sm font-extrabold text-white transition hover:bg-white/10 xl:hidden"
                 aria-expanded={menuOpen}
                 aria-controls="mobile-menu"
                 onClick={() => setMenuOpen((current) => !current)}
@@ -378,7 +440,7 @@ export default function Hero() {
                 {menuOpen ? "Fechar" : "Menu"}
               </button>
               <a
-                className="hidden min-h-11 items-center bg-white px-5 text-sm font-extrabold text-lpx-950 sm:inline-flex"
+                className="hidden min-h-11 items-center rounded-md bg-white px-5 text-sm font-extrabold text-lpx-950 transition hover:bg-lpx-100 sm:inline-flex"
                 href={contactHref}
                 target="_blank"
                 rel="noreferrer"
@@ -391,7 +453,7 @@ export default function Hero() {
           {menuOpen && (
             <nav
               id="mobile-menu"
-              className="border-t border-white/12 bg-lpx-950 px-5 pb-5 pt-2 sm:px-8 xl:hidden"
+              className="min-h-[calc(100dvh-4.5rem)] border-t border-white/12 bg-lpx-950 px-5 pb-6 pt-2 sm:px-8 xl:hidden"
               aria-label="Navegação mobile"
             >
               {navLinks.map(([label, href]) => (
@@ -424,6 +486,22 @@ export default function Hero() {
           <p className="mt-6 max-w-xl text-base leading-7 text-white/78 sm:text-lg md:mt-7 md:max-w-2xl md:text-xl md:leading-8">
             Hardware, software personalizado e gestão remota para aproximar cidadãos dos serviços digitais.
           </p>
+          <div className="mt-7 flex flex-wrap items-center gap-3 md:mt-9">
+            <a
+              className="inline-flex min-h-12 items-center rounded-md bg-white px-5 text-sm font-black text-lpx-950 transition hover:bg-lpx-100 sm:min-h-13 sm:px-6 sm:text-base"
+              href={contactHref}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Conversar sobre um projeto
+            </a>
+            <a
+              className="inline-flex min-h-12 items-center rounded-md border border-white/28 px-5 text-sm font-black text-white transition hover:bg-white/10 sm:min-h-13 sm:px-6 sm:text-base"
+              href="#projetos"
+            >
+              Ver projeto em operação
+            </a>
+          </div>
         </div>
       </div>
     </section>

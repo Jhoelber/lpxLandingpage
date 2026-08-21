@@ -1,4 +1,18 @@
 import { useEffect, useRef } from "react";
+import sala1200Avif from "../assets/sala-empreendedor-1200.avif";
+import sala1200Webp from "../assets/sala-empreendedor-1200.webp";
+import sala480Avif from "../assets/sala-empreendedor-480.avif";
+import sala480Webp from "../assets/sala-empreendedor-480.webp";
+import sala768Avif from "../assets/sala-empreendedor-768.avif";
+import sala768Webp from "../assets/sala-empreendedor-768.webp";
+import totem360Mp4 from "../assets/totem-360.mp4";
+import totem360Webm from "../assets/totem-360.webm";
+import dimensions1024Avif from "../assets/totem-dimensoes-1024.avif";
+import dimensions1024Webp from "../assets/totem-dimensoes-1024.webp";
+import dimensions1672Avif from "../assets/totem-dimensoes-1672.avif";
+import dimensions1672Webp from "../assets/totem-dimensoes-1672.webp";
+import dimensions640Avif from "../assets/totem-dimensoes-640.avif";
+import dimensions640Webp from "../assets/totem-dimensoes-640.webp";
 import {
   audiences,
   implementationSteps,
@@ -31,7 +45,7 @@ function NumberedRows({ items, light = false }: { items: NumberedItem[]; light?:
       {items.map((item) => (
         <article
           key={`${item.number}-${item.title}`}
-          className={`grid gap-5 border-b py-8 sm:grid-cols-[7.5rem_1fr] sm:gap-8 md:py-10 ${
+          className={`grid gap-5 border-b py-7 sm:grid-cols-[7.5rem_1fr] sm:gap-8 md:py-10 ${
             light ? "border-white/18" : "border-zinc-300"
           }`}
         >
@@ -103,9 +117,18 @@ export function RealProjectsSection() {
         <article className="grid gap-8 pt-10 lg:grid-cols-[minmax(0,480px)_1fr] lg:gap-16">
           <figure className="aspect-[3/4] w-full max-w-[480px] overflow-hidden bg-black">
             <picture className="block h-full">
-              <source srcSet="/images/totens/sala-empreendedor-real.webp" type="image/webp" />
+              <source
+                srcSet={`${sala480Avif} 480w, ${sala768Avif} 768w, ${sala1200Avif} 1200w`}
+                sizes="(max-width: 1023px) calc(100vw - 40px), 480px"
+                type="image/avif"
+              />
+              <source
+                srcSet={`${sala480Webp} 480w, ${sala768Webp} 768w, ${sala1200Webp} 1200w`}
+                sizes="(max-width: 1023px) calc(100vw - 40px), 480px"
+                type="image/webp"
+              />
               <img
-                src="/images/totens/sala-empreendedor-real.jpeg"
+                src={sala480Webp}
                 alt="Totem da Sala do Empreendedor instalado em ambiente de atendimento público em Jacarezinho, Paraná"
                 width="1200"
                 height="1600"
@@ -294,8 +317,8 @@ function RotatingTotemVideo() {
           preload="metadata"
           aria-hidden="true"
         >
-          <source src="/images/totens/totem-360.webm" type="video/webm; codecs=vp9" />
-          <source src="/images/totens/totem-360.mp4" type="video/mp4" />
+          <source src={totem360Webm} type="video/webm; codecs=vp9" />
+          <source src={totem360Mp4} type="video/mp4" />
         </video>
       </div>
       <figcaption className="mt-4 flex items-center justify-between gap-4 border-b border-zinc-300 pb-4 text-sm font-bold text-zinc-600">
@@ -335,16 +358,25 @@ export function HardwareSection() {
             </p>
           </div>
           <a
-            href="/images/totens/novo-totem-dimensoes.webp"
+            href={dimensions1672Webp}
             target="_blank"
             rel="noreferrer"
             aria-label="Abrir imagem técnica do novo totem em tamanho completo"
             className="group block"
           >
             <picture className="block">
-              <source srcSet="/images/totens/novo-totem-dimensoes.webp" type="image/webp" />
+              <source
+                srcSet={`${dimensions640Avif} 640w, ${dimensions1024Avif} 1024w, ${dimensions1672Avif} 1672w`}
+                sizes="(max-width: 1023px) calc(100vw - 40px), 62vw"
+                type="image/avif"
+              />
+              <source
+                srcSet={`${dimensions640Webp} 640w, ${dimensions1024Webp} 1024w, ${dimensions1672Webp} 1672w`}
+                sizes="(max-width: 1023px) calc(100vw - 40px), 62vw"
+                type="image/webp"
+              />
               <img
-                src="/images/totens/novo-totem-dimensoes.png"
+                src={dimensions640Webp}
                 alt="Projeto técnico do novo totem LPX com vistas frontal, lateral e traseira e respectivas dimensões"
                 width="1672"
                 height="941"
@@ -472,7 +504,7 @@ export function FinalCta() {
             Apresente a necessidade do seu órgão e veja como hardware, software e gestão podem ser combinados em uma solução sob medida.
           </p>
           <a
-            className="mt-8 inline-flex min-h-14 items-center bg-white px-7 font-black text-lpx-950 transition hover:bg-lpx-100 focus-visible:outline-white"
+            className="mt-8 inline-flex min-h-14 items-center rounded-md bg-white px-7 font-black text-lpx-950 transition hover:bg-lpx-100 focus-visible:outline-white"
             href={contactHref}
             target="_blank"
             rel="noreferrer"

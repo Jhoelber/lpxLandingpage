@@ -97,8 +97,9 @@ button:focus-visible {
 
 .hero-sticky {
   background-image: image-set(
-    url("/assets/hero-poster-wide.webp") type("image/webp"),
-    url("/assets/hero-poster-wide.jpg") type("image/jpeg")
+    url("./assets/hero-poster-desktop.avif") type("image/avif"),
+    url("./assets/hero-poster-desktop.webp") type("image/webp"),
+    url("./assets/hero-poster-desktop.jpg") type("image/jpeg")
   );
   background-position: center;
   background-size: cover;
@@ -109,6 +110,7 @@ button:focus-visible {
   backface-visibility: hidden;
   contain: paint;
   transform: translateZ(0);
+  transition: opacity 240ms ease-out;
   will-change: opacity;
 }
 
@@ -171,6 +173,21 @@ button:focus-visible {
 }
 
 @media (max-width: 767px) {
+  .section-shell,
+  .projects-section {
+    padding-block: 4.75rem;
+  }
+
+  .display-title {
+    font-size: clamp(2.3rem, 12vw, 3.35rem);
+    letter-spacing: -0.045em;
+    line-height: 0.92;
+  }
+
+  .section-eyebrow {
+    margin-bottom: 1rem;
+  }
+
   .scroll-hero {
     touch-action: pan-y;
   }
@@ -178,8 +195,9 @@ button:focus-visible {
   .hero-sticky {
     position: relative;
     background-image: image-set(
-      url("/assets/hero-poster-mobile.webp") type("image/webp"),
-      url("/assets/hero-poster-mobile.jpg") type("image/jpeg")
+      url("./assets/hero-poster-mobile.avif") type("image/avif"),
+      url("./assets/hero-poster-mobile.webp") type("image/webp"),
+      url("./assets/hero-poster-mobile.jpg") type("image/jpeg")
     );
     background-position: 56% center;
   }
