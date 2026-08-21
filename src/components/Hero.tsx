@@ -1,0 +1,187 @@
+import { useEffect, useRef, useState } from "react";
+
+const navLinks = [
+  ["Solução", "#solucao"],
+  ["Projetos reais", "#projetos"],
+  ["Como funciona", "#como-funciona"],
+  ["Recursos", "#recursos"],
+  ["Hardware", "#hardware"],
+] as const;
+
+const contactHref =
+  "https://wa.me/5543996619529?text=Ol%C3%A1%2C%20gostaria%20de%20conhecer%20a%20solu%C3%A7%C3%A3o%20de%20totens%20da%20LPX.";
+
+const heroStartTime = 0.08;
+
+export default function Hero() {
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const [ready, setReady] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  useEffect(() => {
+    if (!ready) return;
+
+    const section = sectionRef.current;
+    const video = videoRef.current;
+    if (!section || !video) return;
+
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let frame: number | null = null;
+
+    const updateSectionHeight = () => {
+      const travel = window.innerWidth < 768 ? 64 : 94;
+      section.style.minHeight = reducedMotion.matches
+        ? "100dvh"
+        : `calc(100dvh + ${travel}dvh)`;
+    };
+
+    const syncVideo = () => {
+      frame = null;
+      if (reducedMotion.matches) {
+        video.currentTime = heroStartTime;
+        return;
+      }
+
+      const rect = section.getBoundingClientRect();
+      const scrollable = Math.max(1, rect.height - window.innerHeight);
+      const progress = Math.min(Math.max(-rect.top / scrollable, 0), 1);
+      const usableDuration = Math.max(0, video.duration - heroStartTime - 0.04);
+      const targetTime = heroStartTime + progress * usableDuration;
+
+      if (Math.abs(video.currentTime - targetTime) > 0.015) {
+        video.currentTime = targetTime;
+      }
+    };
+
+    const requestSync = () => {
+      if (frame === null) frame = window.requestAnimationFrame(syncVideo);
+    };
+
+    const handleResize = () => {
+      updateSectionHeight();
+      requestSync();
+    };
+
+    video.muted = true;
+    video.pause();
+    updateSectionHeight();
+    requestSync();
+
+    window.addEventListener("scroll", requestSync, { passive: true });
+    window.addEventListener("resize", handleResize, { passive: true });
+    reducedMotion.addEventListener("change", handleResize);
+
+    return () => {
+      window.removeEventListener("scroll", requestSync);
+      window.removeEventListener("resize", handleResize);
+      reducedMotion.removeEventListener("change", handleResize);
+      if (frame !== null) window.cancelAnimationFrame(frame);
+    };
+  }, [ready]);
+
+  return (
+    <section ref={sectionRef} className="scroll-hero relative bg-lpx-950 text-white">
+      <div className="hero-sticky sticky top-0 grid min-h-dvh overflow-hidden px-5 pb-10 pt-24 sm:px-8 md:px-12 md:pb-14 lg:px-16">
+        <video
+          ref={videoRef}
+          className={`hero-video absolute inset-0 h-full w-full object-cover object-center ${ready ? "opacity-100" : "opacity-0"}`}
+          poster="/assets/hero-poster-mobile.jpg"
+          muted
+          playsInline
+          preload="metadata"
+          aria-hidden="true"
+          onLoadedMetadata={(event) => {
+            const video = event.currentTarget;
+            video.currentTime = Math.min(heroStartTime, Math.max(0, video.duration - 0.04));
+          }}
+          onSeeked={() => setReady(true)}
+        >
+          <source
+            src="/assets/hero-scroll-mobile-keyframes.mp4"
+            media="(max-width: 767px)"
+            type="video/mp4"
+          />
+          <source src="/assets/hero-scroll-desktop-composite.mp4" type="video/mp4" />
+        </video>
+        <div className="hero-overlay absolute inset-0" />
+
+        <header className="absolute inset-x-0 top-0 z-30 border-b border-white/12 bg-lpx-950/60 backdrop-blur-xl">
+          <div className="mx-auto flex min-h-18 max-w-[1540px] items-center justify-between gap-4 px-5 py-3 sm:px-8 md:px-12 lg:px-16">
+            <a href="#inicio" className="flex min-w-0 items-center gap-3 font-extrabold">
+              <span className="grid h-10 w-12 shrink-0 place-items-center rounded-lg bg-lpx-600 text-sm font-black text-white">
+                LPX
+              </span>
+              <span className="hidden truncate sm:inline">Desenvolvimento e Inovação</span>
+            </a>
+
+            <nav className="hidden items-center gap-1 text-sm text-white/78 xl:flex" aria-label="Navegação principal">
+              {navLinks.map(([label, href]) => (
+                <a key={href} className="px-3 py-3 transition hover:text-white" href={href}>
+                  {label}
+                </a>
+              ))}
+            </nav>
+
+            <div className="flex shrink-0 items-center gap-2">
+              <button
+                type="button"
+                className="min-h-11 border border-white/22 px-4 text-sm font-extrabold text-white xl:hidden"
+                aria-expanded={menuOpen}
+                aria-controls="mobile-menu"
+                onClick={() => setMenuOpen((current) => !current)}
+              >
+                {menuOpen ? "Fechar" : "Menu"}
+              </button>
+              <a
+                className="hidden min-h-11 items-center bg-white px-5 text-sm font-extrabold text-lpx-950 sm:inline-flex"
+                href={contactHref}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Falar pelo WhatsApp
+              </a>
+            </div>
+          </div>
+
+          {menuOpen && (
+            <nav
+              id="mobile-menu"
+              className="border-t border-white/12 bg-lpx-950 px-5 pb-5 pt-2 sm:px-8 xl:hidden"
+              aria-label="Navegação mobile"
+            >
+              {navLinks.map(([label, href]) => (
+                <a
+                  key={href}
+                  className="block border-b border-white/12 py-4 text-lg font-extrabold"
+                  href={href}
+                  onClick={() => setMenuOpen(false)}
+                >
+                  {label}
+                </a>
+              ))}
+              <a
+                className="mt-5 flex min-h-12 items-center justify-center bg-white px-5 font-extrabold text-lpx-950 sm:hidden"
+                href={contactHref}
+                target="_blank"
+                rel="noreferrer"
+                onClick={() => setMenuOpen(false)}
+              >
+                Falar pelo WhatsApp
+              </a>
+            </nav>
+          )}
+        </header>
+
+        <div id="inicio" className="relative z-10 mx-auto grid w-full max-w-[1540px] content-center pt-6">
+          <h1 className="max-w-[10.5ch] text-[clamp(2.25rem,10.8vw,4.35rem)] font-black leading-[.9] tracking-[-0.045em] md:text-[clamp(4rem,7.2vw,7.6rem)] md:leading-[.86]">
+            Autoatendimento inteligente para serviços públicos.
+          </h1>
+          <p className="mt-6 max-w-xl text-base leading-7 text-white/78 sm:text-lg md:mt-7 md:max-w-2xl md:text-xl md:leading-8">
+            Hardware, software personalizado e gestão remota para aproximar cidadãos dos serviços digitais.
+          </p>
+        </div>
+      </div>
+    </section>
+  );
+}

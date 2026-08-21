@@ -3,6 +3,7 @@
 @theme {
   --color-lpx-50: #f5f8f4;
   --color-lpx-100: #e8eee8;
+  --color-lpx-300: #9fcab7;
   --color-lpx-600: #236c51;
   --color-lpx-700: #18543e;
   --color-lpx-950: #101611;
@@ -13,34 +14,174 @@
 }
 
 html {
+  overflow-x: clip;
   scroll-behavior: smooth;
+  scrollbar-gutter: stable;
 }
 
 body {
+  min-width: 320px;
   margin: 0;
+  overflow-x: clip;
   background: #f7f8f5;
   color: #101611;
   font-family: Aptos, "Segoe UI", system-ui, sans-serif;
+  text-rendering: optimizeLegibility;
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  cursor: pointer;
+  font: inherit;
 }
 
 a {
   text-decoration: none;
 }
 
-a:focus-visible {
-  outline: 3px solid rgb(35 108 81 / 0.4);
+img,
+video {
+  display: block;
+  max-width: 100%;
+}
+
+a:focus-visible,
+button:focus-visible {
+  outline: 3px solid rgb(35 108 81 / 0.55);
   outline-offset: 4px;
+}
+
+.section-shell {
+  padding: 6rem 1.25rem;
+}
+
+.section-wrap {
+  width: 100%;
+  max-width: 1540px;
+  margin-inline: auto;
+}
+
+.projects-section {
+  padding-block: 5rem;
+}
+
+.section-eyebrow {
+  margin-bottom: 1.25rem;
+  font-size: 0.7rem;
+  font-weight: 900;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.display-title {
+  font-size: clamp(2.75rem, 7vw, 7.4rem);
+  font-weight: 900;
+  letter-spacing: -0.052em;
+  line-height: 0.88;
+  text-wrap: balance;
+}
+
+@layer components {
+  .section-lead {
+    color: #52525b;
+    font-size: 1.06rem;
+    line-height: 1.75;
+  }
 }
 
 .hero-sticky {
   background-image: url("/assets/hero-poster-wide.jpg");
   background-position: center;
   background-size: cover;
+  isolation: isolate;
+}
+
+.hero-overlay {
+  background:
+    linear-gradient(90deg, rgb(8 13 10 / 0.94), rgb(8 13 10 / 0.66) 45%, rgb(8 13 10 / 0.08)),
+    linear-gradient(0deg, rgb(8 13 10 / 0.76), transparent 55%, rgb(8 13 10 / 0.22));
+}
+
+.difference-expression {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1.25fr);
+  align-items: center;
+  gap: clamp(0.5rem, 2vw, 2rem);
+  margin: 0;
+  font-size: clamp(1.5rem, 4vw, 4.8rem);
+  font-weight: 900;
+  letter-spacing: -0.045em;
+  line-height: 0.95;
+}
+
+.difference-expression b {
+  color: #236c51;
+  font-weight: 400;
+}
+
+@media (min-width: 640px) {
+  .section-shell {
+    padding-inline: 2rem;
+  }
+
+  .section-lead {
+    font-size: 1.15rem;
+  }
+}
+
+@media (min-width: 768px) {
+  .section-shell {
+    padding: 9rem 3rem;
+  }
+
+  .projects-section {
+    padding-block: 7rem;
+  }
+
+  .section-lead {
+    font-size: 1.25rem;
+    line-height: 1.7;
+  }
+}
+
+@media (min-width: 1024px) {
+  .section-shell {
+    padding: 10rem 4rem;
+  }
+
+  .projects-section {
+    padding-block: 8rem;
+  }
 }
 
 @media (max-width: 767px) {
   .hero-sticky {
     background-image: url("/assets/hero-poster-mobile.jpg");
+    background-position: 56% center;
+  }
+
+  .hero-video {
+    object-position: 56% center;
+  }
+
+  .hero-overlay {
+    background:
+      linear-gradient(90deg, rgb(8 13 10 / 0.88), rgb(8 13 10 / 0.28)),
+      linear-gradient(0deg, rgb(8 13 10 / 0.76), transparent 58%, rgb(8 13 10 / 0.32));
+  }
+
+  .difference-expression {
+    grid-template-columns: 1fr;
+    gap: 0.65rem;
+    font-size: clamp(2rem, 10vw, 3.2rem);
+  }
+
+  .difference-expression b {
+    line-height: 0.7;
   }
 }
 
@@ -53,6 +194,7 @@ a:focus-visible {
   *::before,
   *::after {
     animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;
     transition-duration: 1ms !important;
   }
