@@ -33,20 +33,6 @@ const heroVideoSources = {
 } as const;
 const desktopSeekFrameRate = 24;
 
-type NetworkInformation = {
-  effectiveType?: string;
-  saveData?: boolean;
-};
-
-function shouldUsePosterOnly() {
-  const connection = (navigator as Navigator & { connection?: NetworkInformation }).connection;
-  return Boolean(
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
-      connection?.saveData ||
-      connection?.effectiveType?.includes("2g"),
-  );
-}
-
 export default function Hero() {
   const sectionRef = useRef<HTMLElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -58,7 +44,6 @@ export default function Hero() {
       : "desktop",
   );
   const heroVideo = heroVideoSources[heroVideoVariant];
-  const [videoEnabled, setVideoEnabled] = useState(heroVideoVariant === "desktop");
   const [ready, setReady] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -72,34 +57,6 @@ export default function Hero() {
     window.addEventListener("keydown", closeOnEscape);
     return () => window.removeEventListener("keydown", closeOnEscape);
   }, [menuOpen]);
-
-  useEffect(() => {
-    if (heroVideoVariant === "desktop") {
-      setVideoEnabled(true);
-      return;
-    }
-
-    setVideoEnabled(false);
-    if (shouldUsePosterOnly()) return;
-
-    const idleWindow = window as Window & {
-      cancelIdleCallback?: (handle: number) => void;
-      requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number;
-    };
-    let timeout: number | null = null;
-    let idleCallback: number | null = null;
-
-    if (idleWindow.requestIdleCallback) {
-      idleCallback = idleWindow.requestIdleCallback(() => setVideoEnabled(true), { timeout: 900 });
-    } else {
-      timeout = window.setTimeout(() => setVideoEnabled(true), 450);
-    }
-
-    return () => {
-      if (timeout !== null) window.clearTimeout(timeout);
-      if (idleCallback !== null) idleWindow.cancelIdleCallback?.(idleCallback);
-    };
-  }, [heroVideoVariant]);
 
   useEffect(() => {
     const mobileMedia = window.matchMedia(`(max-width: ${mobileBreakpoint - 1}px)`);
@@ -192,7 +149,7 @@ export default function Hero() {
         video.cancelVideoFrameCallback(primeFrame);
       }
     };
-  }, [heroVideoVariant, videoEnabled]);
+  }, [heroVideoVariant]);
 
   useEffect(() => {
     if (!ready) return;
@@ -380,36 +337,35 @@ export default function Hero() {
       clearPresentedFrameWait();
       if (frame !== null) window.cancelAnimationFrame(frame);
     };
-  }, [ready, heroVideoVariant, videoEnabled]);
+  }, [ready, heroVideoVariant]);
 
   return (
     <section ref={sectionRef} className="scroll-hero relative bg-lpx-950 text-white">
       <div className="hero-sticky sticky top-0 grid min-h-dvh overflow-hidden px-5 pb-10 pt-24 sm:px-8 md:px-12 md:pb-14 lg:px-16">
-        {videoEnabled && (
-          <video
-            key={heroVideoVariant}
-            ref={videoRef}
-            className={`hero-video absolute inset-0 h-full w-full object-cover object-center ${ready ? "opacity-100" : "opacity-0"}`}
-            poster={heroVideo.poster}
-            muted
-            autoPlay
-            playsInline
-            preload={heroVideoVariant === "mobile" ? "metadata" : "auto"}
-            aria-hidden="true"
-            onLoadedMetadata={(event) => {
-              const video = event.currentTarget;
-              video.currentTime = Math.min(heroStartTime, Math.max(0, video.duration - 0.04));
-            }}
-            onSeeked={(event) => {
-              if (typeof event.currentTarget.requestVideoFrameCallback !== "function") {
-                setReady(true);
-              }
-            }}
-          >
-            <source src={heroVideo.webm} type="video/webm; codecs=vp9" />
-            <source src={heroVideo.mp4} type="video/mp4" />
-          </video>
-        )}
+        <video
+          key={heroVideoVariant}
+          ref={videoRef}
+          className={`hero-video absolute inset-0 h-full w-full object-cover object-center ${ready ? "opacity-100" : "opacity-0"}`}
+          poster={heroVideo.poster}
+          muted
+          autoPlay
+          loop={heroVideoVariant === "mobile"}
+          playsInline
+          preload="auto"
+          aria-hidden="true"
+          onLoadedMetadata={(event) => {
+            const video = event.currentTarget;
+            video.currentTime = Math.min(heroStartTime, Math.max(0, video.duration - 0.04));
+          }}
+          onSeeked={(event) => {
+            if (typeof event.currentTarget.requestVideoFrameCallback !== "function") {
+              setReady(true);
+            }
+          }}
+        >
+          <source src={heroVideo.webm} type="video/webm; codecs=vp9" />
+          <source src={heroVideo.mp4} type="video/mp4" />
+        </video>
         <div className="hero-overlay absolute inset-0" />
 
         <header className="absolute inset-x-0 top-0 z-30 border-b border-white/12 bg-lpx-950/85 md:bg-lpx-950/60 md:backdrop-blur-xl">

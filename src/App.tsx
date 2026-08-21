@@ -1,17 +1,10 @@
 import Hero from "./components/Hero";
 import {
   AudienceSection,
-  DifferenceSection,
-  FeaturesSection,
-  FinalCta,
   Footer,
   HardwareSection,
-  ImplementationSection,
-  ManagementSection,
   PlatformSection,
-  ProblemSection,
   RealProjectsSection,
-  SoftwareSection,
   WorkflowSection,
 } from "./components/Sections";
 
@@ -20,18 +13,11 @@ export default function App() {
     <>
       <main>
         <Hero />
-        <ProblemSection />
-        <PlatformSection />
         <RealProjectsSection />
+        <PlatformSection />
         <WorkflowSection />
-        <SoftwareSection />
-        <ManagementSection />
         <HardwareSection />
-        <FeaturesSection />
         <AudienceSection />
-        <DifferenceSection />
-        <ImplementationSection />
-        <FinalCta />
       </main>
       <Footer />
     </>
