@@ -102,15 +102,18 @@ export function RealProjectsSection() {
 
         <article className="grid gap-8 pt-10 lg:grid-cols-[minmax(0,480px)_1fr] lg:gap-16">
           <figure className="aspect-[3/4] w-full max-w-[480px] overflow-hidden bg-black">
-            <img
-              src="/images/totens/sala-empreendedor-real.jpeg"
-              alt="Totem da Sala do Empreendedor instalado em ambiente de atendimento público em Jacarezinho, Paraná"
-              width="1200"
-              height="1600"
-              loading="lazy"
-              decoding="async"
-              className="h-full w-full object-cover"
-            />
+            <picture className="block h-full">
+              <source srcSet="/images/totens/sala-empreendedor-real.webp" type="image/webp" />
+              <img
+                src="/images/totens/sala-empreendedor-real.jpeg"
+                alt="Totem da Sala do Empreendedor instalado em ambiente de atendimento público em Jacarezinho, Paraná"
+                width="1200"
+                height="1600"
+                loading="lazy"
+                decoding="async"
+                className="h-full w-full object-cover"
+              />
+            </picture>
           </figure>
           <div className="flex flex-col border-t border-white/18 pt-5 lg:border-l lg:border-t-0 lg:pl-12 lg:pt-0">
             <div>
@@ -291,6 +294,7 @@ function RotatingTotemVideo() {
           preload="metadata"
           aria-hidden="true"
         >
+          <source src="/images/totens/totem-360.webm" type="video/webm; codecs=vp9" />
           <source src="/images/totens/totem-360.mp4" type="video/mp4" />
         </video>
       </div>
@@ -331,21 +335,24 @@ export function HardwareSection() {
             </p>
           </div>
           <a
-            href="/images/totens/novo-totem-dimensoes.png"
+            href="/images/totens/novo-totem-dimensoes.webp"
             target="_blank"
             rel="noreferrer"
             aria-label="Abrir imagem técnica do novo totem em tamanho completo"
             className="group block"
           >
-            <img
-              src="/images/totens/novo-totem-dimensoes.png"
-              alt="Projeto técnico do novo totem LPX com vistas frontal, lateral e traseira e respectivas dimensões"
-              width="1672"
-              height="941"
-              loading="lazy"
-              decoding="async"
-              className="h-auto w-full object-contain"
-            />
+            <picture className="block">
+              <source srcSet="/images/totens/novo-totem-dimensoes.webp" type="image/webp" />
+              <img
+                src="/images/totens/novo-totem-dimensoes.png"
+                alt="Projeto técnico do novo totem LPX com vistas frontal, lateral e traseira e respectivas dimensões"
+                width="1672"
+                height="941"
+                loading="lazy"
+                decoding="async"
+                className="h-auto w-full object-contain"
+              />
+            </picture>
             <span className="mt-4 inline-block border-b border-lpx-700 pb-1 text-sm font-extrabold text-lpx-700 group-hover:border-transparent">
               Ampliar imagem técnica
             </span>

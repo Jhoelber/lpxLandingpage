@@ -57,6 +57,8 @@ button:focus-visible {
 
 .section-shell {
   padding: 6rem 1.25rem;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 900px;
 }
 
 .section-wrap {
@@ -94,10 +96,20 @@ button:focus-visible {
 }
 
 .hero-sticky {
-  background-image: url("/assets/hero-poster-wide.jpg");
+  background-image: image-set(
+    url("/assets/hero-poster-wide.webp") type("image/webp"),
+    url("/assets/hero-poster-wide.jpg") type("image/jpeg")
+  );
   background-position: center;
   background-size: cover;
   isolation: isolate;
+}
+
+.hero-video {
+  backface-visibility: hidden;
+  contain: paint;
+  transform: translateZ(0);
+  will-change: opacity;
 }
 
 .hero-overlay {
@@ -160,7 +172,10 @@ button:focus-visible {
 
 @media (max-width: 767px) {
   .hero-sticky {
-    background-image: url("/assets/hero-poster-mobile.jpg");
+    background-image: image-set(
+      url("/assets/hero-poster-mobile.webp") type("image/webp"),
+      url("/assets/hero-poster-mobile.jpg") type("image/jpeg")
+    );
     background-position: 56% center;
   }
 

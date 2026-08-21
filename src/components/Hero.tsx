@@ -13,12 +13,22 @@ const contactHref =
 
 const heroStartTime = 0.08;
 const mobileBreakpoint = 768;
-const mobileHeroVideoSrc = "/assets/hero-scroll-mobile-keyframes.mp4";
-const desktopHeroVideoSrc = "/assets/hero-scroll-desktop-composite.mp4";
-const mobileHeroScrollTravelPx = 1800;
-const mobileAnimationEndProgress = 0.9;
-const mobileVideoFrameRate = 24;
-const mobileSeekIntervalMs = 1000 / mobileVideoFrameRate;
+const heroVideoSources = {
+  mobile: {
+    webm: "/assets/hero-scroll-mobile-keyframes.webm",
+    mp4: "/assets/hero-scroll-mobile-keyframes.mp4",
+    poster: "/assets/hero-poster-mobile.webp",
+  },
+  desktop: {
+    webm: "/assets/hero-scroll-desktop-composite.webm",
+    mp4: "/assets/hero-scroll-desktop-composite.mp4",
+    poster: "/assets/hero-poster-wide.webp",
+  },
+} as const;
+const mobileHeroScrollTravelPx = 1100;
+const mobileAnimationEndProgress = 0.86;
+const mobileSeekFrameRate = 12;
+const desktopSeekFrameRate = 24;
 const reloadScrollStorageKey = "lpx:reload-scroll-y";
 const mobileStartResetProgress = 0.025;
 
@@ -26,12 +36,13 @@ export default function Hero() {
   const sectionRef = useRef<HTMLElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const decoderPrimedRef = useRef(false);
-  const [heroVideoSrc, setHeroVideoSrc] = useState(() =>
+  const [heroVideoVariant, setHeroVideoVariant] = useState<keyof typeof heroVideoSources>(() =>
     typeof window !== "undefined" &&
     window.matchMedia(`(max-width: ${mobileBreakpoint - 1}px)`).matches
-      ? mobileHeroVideoSrc
-      : desktopHeroVideoSrc,
+      ? "mobile"
+      : "desktop",
   );
+  const heroVideo = heroVideoSources[heroVideoVariant];
   const [ready, setReady] = useState(false);
   const [seekingStartFrame, setSeekingStartFrame] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -40,18 +51,18 @@ export default function Hero() {
     const mobileMedia = window.matchMedia(`(max-width: ${mobileBreakpoint - 1}px)`);
 
     const updateVideoSource = () => {
-      const nextSource = mobileMedia.matches ? mobileHeroVideoSrc : desktopHeroVideoSrc;
-      if (nextSource === heroVideoSrc) return;
+      const nextVariant = mobileMedia.matches ? "mobile" : "desktop";
+      if (nextVariant === heroVideoVariant) return;
 
       decoderPrimedRef.current = false;
       setReady(false);
       setSeekingStartFrame(false);
-      setHeroVideoSrc(nextSource);
+      setHeroVideoVariant(nextVariant);
     };
 
     mobileMedia.addEventListener("change", updateVideoSource);
     return () => mobileMedia.removeEventListener("change", updateVideoSource);
-  }, [heroVideoSrc]);
+  }, [heroVideoVariant]);
 
   useLayoutEffect(() => {
     const storeScrollPosition = () => {
@@ -189,7 +200,7 @@ export default function Hero() {
         video.cancelVideoFrameCallback(primeFrame);
       }
     };
-  }, [heroVideoSrc]);
+  }, [heroVideoVariant]);
 
   useEffect(() => {
     if (!ready) return;
@@ -205,7 +216,7 @@ export default function Hero() {
     let seekInProgress = false;
     let hasLeftStart = false;
     let activeSeekTime: number | null = null;
-    let lastMobileSeekAt = Number.NEGATIVE_INFINITY;
+    let lastSeekAt = Number.NEGATIVE_INFINITY;
     let forceNextSync = false;
     let presentedFrameCallback: number | null = null;
     let presentedFrameFallback: number | null = null;
@@ -240,8 +251,9 @@ export default function Hero() {
       const targetTime = pendingTime;
       pendingTime = null;
 
-      const minimumSeekDifference =
-        window.innerWidth < mobileBreakpoint ? 0.75 / mobileVideoFrameRate : 0.015;
+      const isMobile = window.innerWidth < mobileBreakpoint;
+      const seekFrameRate = isMobile ? mobileSeekFrameRate : desktopSeekFrameRate;
+      const minimumSeekDifference = 0.75 / seekFrameRate;
 
       if (Math.abs(activeVideo.currentTime - targetTime) <= minimumSeekDifference) {
         if (targetTime <= heroStartTime + 0.02) setSeekingStartFrame(false);
@@ -259,7 +271,12 @@ export default function Hero() {
         presentedFrameFallback = window.setTimeout(completeSeek, 600);
       }
 
-      activeVideo.currentTime = targetTime;
+      const seekableVideo = activeVideo as HTMLVideoElement & {
+        fastSeek?: (time: number) => void;
+      };
+
+      if (typeof seekableVideo.fastSeek === "function") seekableVideo.fastSeek(targetTime);
+      else seekableVideo.currentTime = targetTime;
     }
 
     const queueSeek = (targetTime: number) => {
@@ -300,21 +317,23 @@ export default function Hero() {
         ? Math.min(progress / mobileAnimationEndProgress, 1)
         : progress;
       const usableDuration = Math.max(0, video.duration - heroStartTime - 0.04);
-      const targetTime = heroStartTime + animationProgress * usableDuration;
+      const seekFrameRate = isMobile ? mobileSeekFrameRate : desktopSeekFrameRate;
+      const rawTargetTime = heroStartTime + animationProgress * usableDuration;
+      const targetTime = Math.round(rawTargetTime * seekFrameRate) / seekFrameRate;
+      const seekIntervalMs = 1000 / seekFrameRate;
 
       const forceSync = forceNextSync;
       forceNextSync = false;
 
       if (
-        isMobile &&
         !forceSync &&
         progress > mobileStartResetProgress &&
-        timestamp - lastMobileSeekAt < mobileSeekIntervalMs
+        timestamp - lastSeekAt < seekIntervalMs
       ) {
         return;
       }
 
-      if (isMobile) lastMobileSeekAt = timestamp;
+      lastSeekAt = timestamp;
 
       if (isMobile && progress <= mobileStartResetProgress) {
         if (hasLeftStart) {
@@ -377,15 +396,10 @@ export default function Hero() {
     <section ref={sectionRef} className="scroll-hero relative bg-lpx-950 text-white">
       <div className="hero-sticky sticky top-0 grid min-h-dvh overflow-hidden px-5 pb-10 pt-24 sm:px-8 md:px-12 md:pb-14 lg:px-16">
         <video
-          key={heroVideoSrc}
+          key={heroVideoVariant}
           ref={videoRef}
-          src={heroVideoSrc}
           className={`hero-video absolute inset-0 h-full w-full object-cover object-center ${ready && !seekingStartFrame ? "opacity-100" : "opacity-0"}`}
-          poster={
-            heroVideoSrc === mobileHeroVideoSrc
-              ? "/assets/hero-poster-mobile.jpg"
-              : "/assets/hero-poster-wide.jpg"
-          }
+          poster={heroVideo.poster}
           muted
           autoPlay
           playsInline
@@ -400,10 +414,13 @@ export default function Hero() {
               setReady(true);
             }
           }}
-        />
+        >
+          <source src={heroVideo.webm} type="video/webm; codecs=vp9" />
+          <source src={heroVideo.mp4} type="video/mp4" />
+        </video>
         <div className="hero-overlay absolute inset-0" />
 
-        <header className="absolute inset-x-0 top-0 z-30 border-b border-white/12 bg-lpx-950/60 backdrop-blur-xl">
+        <header className="absolute inset-x-0 top-0 z-30 border-b border-white/12 bg-lpx-950/85 md:bg-lpx-950/60 md:backdrop-blur-xl">
           <div className="mx-auto flex min-h-18 max-w-[1540px] items-center justify-between gap-4 px-5 py-3 sm:px-8 md:px-12 lg:px-16">
             <a href="#inicio" className="flex min-w-0 items-center gap-3 font-extrabold">
               <span className="grid h-10 w-12 shrink-0 place-items-center rounded-lg bg-lpx-600 text-sm font-black text-white">
