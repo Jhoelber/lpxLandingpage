@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 const navLinks = [
   ["Solução", "#solucao"],
@@ -12,12 +12,88 @@ const contactHref =
   "https://wa.me/5543996619529?text=Ol%C3%A1%2C%20gostaria%20de%20conhecer%20a%20solu%C3%A7%C3%A3o%20de%20totens%20da%20LPX.";
 
 const heroStartTime = 0.08;
+const mobileBreakpoint = 768;
+const mobileHeroTravelVh = 64;
+const reloadScrollStorageKey = "lpx:reload-scroll-y";
 
 export default function Hero() {
   const sectionRef = useRef<HTMLElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [ready, setReady] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+
+  useLayoutEffect(() => {
+    const storeScrollPosition = () => {
+      try {
+        window.sessionStorage.setItem(reloadScrollStorageKey, String(window.scrollY));
+      } catch {
+        // The scroll fix remains optional when browser storage is unavailable.
+      }
+    };
+
+    window.addEventListener("pagehide", storeScrollPosition);
+
+    const navigation = performance.getEntriesByType("navigation")[0] as
+      | PerformanceNavigationTiming
+      | undefined;
+    const isMobile = window.matchMedia(`(max-width: ${mobileBreakpoint - 1}px)`).matches;
+    const hasNonHeroHash = window.location.hash && window.location.hash !== "#inicio";
+
+    if (!isMobile || navigation?.type !== "reload" || hasNonHeroHash) {
+      return () => window.removeEventListener("pagehide", storeScrollPosition);
+    }
+
+    const heroExtent = window.innerHeight * (1 + mobileHeroTravelVh / 100);
+    let reloadScrollY = window.scrollY;
+
+    try {
+      const storedValue = window.sessionStorage.getItem(reloadScrollStorageKey);
+      if (storedValue !== null) {
+        const storedScrollY = Number(storedValue);
+        if (Number.isFinite(storedScrollY)) reloadScrollY = storedScrollY;
+      }
+    } catch {
+      // Fall back to the browser-restored position.
+    }
+
+    if (reloadScrollY <= 0 || reloadScrollY >= heroExtent) {
+      return () => window.removeEventListener("pagehide", storeScrollPosition);
+    }
+
+    const previousScrollRestoration = window.history.scrollRestoration;
+    let firstFrame: number | null = null;
+    let secondFrame: number | null = null;
+    let restorationTimer: number | null = null;
+
+    const resetIfRestoredInsideHero = () => {
+      const root = document.documentElement;
+      const previousScrollBehavior = root.style.scrollBehavior;
+      root.style.scrollBehavior = "auto";
+      window.scrollTo(0, 0);
+      root.style.scrollBehavior = previousScrollBehavior;
+    };
+
+    window.history.scrollRestoration = "manual";
+    resetIfRestoredInsideHero();
+    firstFrame = window.requestAnimationFrame(() => {
+      resetIfRestoredInsideHero();
+      secondFrame = window.requestAnimationFrame(resetIfRestoredInsideHero);
+    });
+    window.addEventListener("pageshow", resetIfRestoredInsideHero);
+    restorationTimer = window.setTimeout(() => {
+      window.history.scrollRestoration = previousScrollRestoration;
+      restorationTimer = null;
+    }, 250);
+
+    return () => {
+      if (firstFrame !== null) window.cancelAnimationFrame(firstFrame);
+      if (secondFrame !== null) window.cancelAnimationFrame(secondFrame);
+      if (restorationTimer !== null) window.clearTimeout(restorationTimer);
+      window.removeEventListener("pageshow", resetIfRestoredInsideHero);
+      window.removeEventListener("pagehide", storeScrollPosition);
+      window.history.scrollRestoration = previousScrollRestoration;
+    };
+  }, []);
 
   useEffect(() => {
     if (!ready) return;
@@ -30,7 +106,7 @@ export default function Hero() {
     let frame: number | null = null;
 
     const updateSectionHeight = () => {
-      const travel = window.innerWidth < 768 ? 64 : 94;
+      const travel = window.innerWidth < mobileBreakpoint ? mobileHeroTravelVh : 94;
       section.style.minHeight = reducedMotion.matches
         ? "100dvh"
         : `calc(100dvh + ${travel}dvh)`;
