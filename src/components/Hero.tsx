@@ -21,6 +21,7 @@ const mobileStartResetProgress = 0.025;
 export default function Hero() {
   const sectionRef = useRef<HTMLElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const decoderPrimedRef = useRef(false);
   const [ready, setReady] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -98,11 +99,77 @@ export default function Hero() {
   }, []);
 
   useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+
+    let cancelled = false;
+    let priming = false;
+    let primeFrame: number | null = null;
+    let primeFallback: number | null = null;
+
+    const primeDecoderFromTouch = () => {
+      if (
+        decoderPrimedRef.current ||
+        priming ||
+        video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA
+      ) {
+        return;
+      }
+
+      priming = true;
+      const restoreTime = video.currentTime;
+      const playAttempt = video.play();
+
+      void playAttempt
+        .then(() => {
+          decoderPrimedRef.current = true;
+
+          const finishPriming = () => {
+            if (cancelled) return;
+            if (primeFallback !== null) window.clearTimeout(primeFallback);
+            primeFallback = null;
+            primeFrame = null;
+            priming = false;
+            video.pause();
+            video.currentTime = restoreTime;
+            setReady(true);
+          };
+
+          if (typeof video.requestVideoFrameCallback === "function") {
+            primeFrame = video.requestVideoFrameCallback(finishPriming);
+            primeFallback = window.setTimeout(finishPriming, 600);
+          } else {
+            window.requestAnimationFrame(finishPriming);
+          }
+        })
+        .catch(() => {
+          priming = false;
+          // Safari can reject autoplay; the next trusted touch retries it.
+        });
+    };
+
+    video.addEventListener("canplay", primeDecoderFromTouch);
+    window.addEventListener("touchstart", primeDecoderFromTouch, { passive: true });
+    if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) primeDecoderFromTouch();
+
+    return () => {
+      cancelled = true;
+      video.removeEventListener("canplay", primeDecoderFromTouch);
+      window.removeEventListener("touchstart", primeDecoderFromTouch);
+      if (primeFallback !== null) window.clearTimeout(primeFallback);
+      if (primeFrame !== null && typeof video.cancelVideoFrameCallback === "function") {
+        video.cancelVideoFrameCallback(primeFrame);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
     if (!ready) return;
 
     const section = sectionRef.current;
     const video = videoRef.current;
     if (!section || !video) return;
+    const activeVideo = video;
 
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let frame: number | null = null;
@@ -110,18 +177,48 @@ export default function Hero() {
     let seekInProgress = false;
     let hasLeftStart = false;
     let resettingMobileDecoder = false;
+    let presentedFrameCallback: number | null = null;
+    let presentedFrameFallback: number | null = null;
 
-    const applyPendingSeek = () => {
+    function clearPresentedFrameWait() {
+      if (
+        presentedFrameCallback !== null &&
+        typeof activeVideo.cancelVideoFrameCallback === "function"
+      ) {
+        activeVideo.cancelVideoFrameCallback(presentedFrameCallback);
+      }
+      if (presentedFrameFallback !== null) window.clearTimeout(presentedFrameFallback);
+      presentedFrameCallback = null;
+      presentedFrameFallback = null;
+    }
+
+    function completeSeek() {
+      if (!seekInProgress) return;
+      clearPresentedFrameWait();
+      seekInProgress = false;
+      applyPendingSeek();
+    }
+
+    function applyPendingSeek() {
       if (pendingTime === null || seekInProgress || resettingMobileDecoder) return;
 
       const targetTime = pendingTime;
       pendingTime = null;
 
-      if (Math.abs(video.currentTime - targetTime) <= 0.015) return;
+      if (Math.abs(activeVideo.currentTime - targetTime) <= 0.015) return;
 
       seekInProgress = true;
-      video.currentTime = targetTime;
-    };
+
+      if (typeof activeVideo.requestVideoFrameCallback === "function") {
+        presentedFrameCallback = activeVideo.requestVideoFrameCallback(() => {
+          presentedFrameCallback = null;
+          completeSeek();
+        });
+        presentedFrameFallback = window.setTimeout(completeSeek, 600);
+      }
+
+      activeVideo.currentTime = targetTime;
+    }
 
     const queueSeek = (targetTime: number) => {
       pendingTime = targetTime;
@@ -129,8 +226,7 @@ export default function Hero() {
     };
 
     const handleSeeked = () => {
-      seekInProgress = false;
-      applyPendingSeek();
+      if (typeof video.requestVideoFrameCallback !== "function") completeSeek();
     };
 
     const resetMobileDecoderAtStart = () => {
@@ -139,6 +235,7 @@ export default function Hero() {
       resettingMobileDecoder = true;
       pendingTime = null;
       seekInProgress = false;
+      clearPresentedFrameWait();
       setReady(false);
       video.pause();
       video.load();
@@ -217,6 +314,7 @@ export default function Hero() {
       reducedMotion.removeEventListener("change", handleResize);
       window.visualViewport?.removeEventListener("resize", handleResize);
       window.visualViewport?.removeEventListener("scroll", requestSync);
+      clearPresentedFrameWait();
       if (frame !== null) window.cancelAnimationFrame(frame);
     };
   }, [ready]);
@@ -229,6 +327,7 @@ export default function Hero() {
           className={`hero-video absolute inset-0 h-full w-full object-cover object-center ${ready ? "opacity-100" : "opacity-0"}`}
           poster="/assets/hero-poster-mobile.jpg"
           muted
+          autoPlay
           playsInline
           preload="auto"
           aria-hidden="true"
@@ -237,6 +336,9 @@ export default function Hero() {
             video.currentTime = Math.min(heroStartTime, Math.max(0, video.duration - 0.04));
           }}
           onSeeked={() => setReady(true)}
+          onPlaying={() => {
+            decoderPrimedRef.current = true;
+          }}
         >
           <source
             src="/assets/hero-scroll-mobile-keyframes.mp4"
