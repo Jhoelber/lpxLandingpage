@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const navLinks = [
   ["Solução", "#solucao"],
@@ -25,12 +25,7 @@ const heroVideoSources = {
     poster: "/assets/hero-poster-wide.webp",
   },
 } as const;
-const mobileHeroScrollTravelPx = 1100;
-const mobileAnimationEndProgress = 0.86;
-const mobileSeekFrameRate = 12;
 const desktopSeekFrameRate = 24;
-const reloadScrollStorageKey = "lpx:reload-scroll-y";
-const mobileStartResetProgress = 0.025;
 
 export default function Hero() {
   const sectionRef = useRef<HTMLElement | null>(null);
@@ -44,7 +39,6 @@ export default function Hero() {
   );
   const heroVideo = heroVideoSources[heroVideoVariant];
   const [ready, setReady] = useState(false);
-  const [seekingStartFrame, setSeekingStartFrame] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
@@ -56,7 +50,6 @@ export default function Hero() {
 
       decoderPrimedRef.current = false;
       setReady(false);
-      setSeekingStartFrame(false);
       setHeroVideoVariant(nextVariant);
     };
 
@@ -64,82 +57,21 @@ export default function Hero() {
     return () => mobileMedia.removeEventListener("change", updateVideoSource);
   }, [heroVideoVariant]);
 
-  useLayoutEffect(() => {
-    const storeScrollPosition = () => {
-      try {
-        window.sessionStorage.setItem(reloadScrollStorageKey, String(window.scrollY));
-      } catch {
-        // The scroll fix remains optional when browser storage is unavailable.
-      }
-    };
-
-    window.addEventListener("pagehide", storeScrollPosition);
-
-    const navigation = performance.getEntriesByType("navigation")[0] as
-      | PerformanceNavigationTiming
-      | undefined;
-    const isMobile = window.matchMedia(`(max-width: ${mobileBreakpoint - 1}px)`).matches;
-    const hasNonHeroHash = window.location.hash && window.location.hash !== "#inicio";
-
-    if (!isMobile || navigation?.type !== "reload" || hasNonHeroHash) {
-      return () => window.removeEventListener("pagehide", storeScrollPosition);
-    }
-
-    const heroExtent = window.innerHeight + mobileHeroScrollTravelPx;
-    let reloadScrollY = window.scrollY;
-
-    try {
-      const storedValue = window.sessionStorage.getItem(reloadScrollStorageKey);
-      if (storedValue !== null) {
-        const storedScrollY = Number(storedValue);
-        if (Number.isFinite(storedScrollY)) reloadScrollY = storedScrollY;
-      }
-    } catch {
-      // Fall back to the browser-restored position.
-    }
-
-    if (reloadScrollY <= 0 || reloadScrollY >= heroExtent) {
-      return () => window.removeEventListener("pagehide", storeScrollPosition);
-    }
-
-    const previousScrollRestoration = window.history.scrollRestoration;
-    let firstFrame: number | null = null;
-    let secondFrame: number | null = null;
-    let restorationTimer: number | null = null;
-
-    const resetIfRestoredInsideHero = () => {
-      const root = document.documentElement;
-      const previousScrollBehavior = root.style.scrollBehavior;
-      root.style.scrollBehavior = "auto";
-      window.scrollTo(0, 0);
-      root.style.scrollBehavior = previousScrollBehavior;
-    };
-
-    window.history.scrollRestoration = "manual";
-    resetIfRestoredInsideHero();
-    firstFrame = window.requestAnimationFrame(() => {
-      resetIfRestoredInsideHero();
-      secondFrame = window.requestAnimationFrame(resetIfRestoredInsideHero);
-    });
-    window.addEventListener("pageshow", resetIfRestoredInsideHero);
-    restorationTimer = window.setTimeout(() => {
-      window.history.scrollRestoration = previousScrollRestoration;
-      restorationTimer = null;
-    }, 250);
-
-    return () => {
-      if (firstFrame !== null) window.cancelAnimationFrame(firstFrame);
-      if (secondFrame !== null) window.cancelAnimationFrame(secondFrame);
-      if (restorationTimer !== null) window.clearTimeout(restorationTimer);
-      window.removeEventListener("pageshow", resetIfRestoredInsideHero);
-      window.removeEventListener("pagehide", storeScrollPosition);
-      window.history.scrollRestoration = previousScrollRestoration;
-    };
-  }, []);
-
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
+
+    if (heroVideoVariant === "mobile") {
+      const revealVideo = () => {
+        decoderPrimedRef.current = true;
+        setReady(true);
+      };
+
+      video.addEventListener("canplay", revealVideo);
+      if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) revealVideo();
+
+      return () => video.removeEventListener("canplay", revealVideo);
+    }
 
     let cancelled = false;
     let priming = false;
@@ -211,11 +143,50 @@ export default function Hero() {
     const activeVideo = video;
 
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+    if (heroVideoVariant === "mobile") {
+      let isVisible = true;
+
+      const updatePlayback = () => {
+        if (reducedMotion.matches || document.hidden || !isVisible) {
+          video.pause();
+          if (reducedMotion.matches) video.currentTime = heroStartTime;
+          return;
+        }
+
+        void video.play().catch((error: DOMException) => {
+          if (error.name !== "AbortError" && error.name !== "NotAllowedError") {
+            console.warn("Não foi possível iniciar o vídeo da hero no mobile.", error);
+          }
+        });
+      };
+
+      const observer = new IntersectionObserver(
+        ([entry]) => {
+          isVisible = entry.isIntersecting;
+          updatePlayback();
+        },
+        { threshold: 0.05 },
+      );
+
+      section.style.minHeight = "100dvh";
+      observer.observe(section);
+      document.addEventListener("visibilitychange", updatePlayback);
+      reducedMotion.addEventListener("change", updatePlayback);
+      updatePlayback();
+
+      return () => {
+        observer.disconnect();
+        document.removeEventListener("visibilitychange", updatePlayback);
+        reducedMotion.removeEventListener("change", updatePlayback);
+        section.style.removeProperty("min-height");
+        video.pause();
+      };
+    }
+
     let frame: number | null = null;
     let pendingTime: number | null = null;
     let seekInProgress = false;
-    let hasLeftStart = false;
-    let activeSeekTime: number | null = null;
     let lastSeekAt = Number.NEGATIVE_INFINITY;
     let forceNextSync = false;
     let presentedFrameCallback: number | null = null;
@@ -237,11 +208,6 @@ export default function Hero() {
       if (!seekInProgress) return;
       clearPresentedFrameWait();
       seekInProgress = false;
-      const completedTime = activeSeekTime;
-      activeSeekTime = null;
-      if (completedTime !== null && completedTime <= heroStartTime + 0.02) {
-        setSeekingStartFrame(false);
-      }
       applyPendingSeek();
     }
 
@@ -251,17 +217,13 @@ export default function Hero() {
       const targetTime = pendingTime;
       pendingTime = null;
 
-      const isMobile = window.innerWidth < mobileBreakpoint;
-      const seekFrameRate = isMobile ? mobileSeekFrameRate : desktopSeekFrameRate;
-      const minimumSeekDifference = 0.75 / seekFrameRate;
+      const minimumSeekDifference = 0.75 / desktopSeekFrameRate;
 
       if (Math.abs(activeVideo.currentTime - targetTime) <= minimumSeekDifference) {
-        if (targetTime <= heroStartTime + 0.02) setSeekingStartFrame(false);
         return;
       }
 
       seekInProgress = true;
-      activeSeekTime = targetTime;
 
       if (typeof activeVideo.requestVideoFrameCallback === "function") {
         presentedFrameCallback = activeVideo.requestVideoFrameCallback(() => {
@@ -288,18 +250,8 @@ export default function Hero() {
       if (typeof video.requestVideoFrameCallback !== "function") completeSeek();
     };
 
-    const seekMobileVideoToStart = () => {
-      setSeekingStartFrame(true);
-      queueSeek(heroStartTime);
-    };
-
     const updateSectionHeight = () => {
-      const isMobile = window.innerWidth < mobileBreakpoint;
-      section.style.minHeight = reducedMotion.matches
-        ? "100dvh"
-        : isMobile
-          ? `calc(100dvh + ${mobileHeroScrollTravelPx}px)`
-          : "194dvh";
+      section.style.minHeight = reducedMotion.matches ? "100dvh" : "194dvh";
     };
 
     const syncVideo = (timestamp: number) => {
@@ -312,22 +264,16 @@ export default function Hero() {
       const rect = section.getBoundingClientRect();
       const scrollable = Math.max(1, rect.height - window.innerHeight);
       const progress = Math.min(Math.max(-rect.top / scrollable, 0), 1);
-      const isMobile = window.innerWidth < mobileBreakpoint;
-      const animationProgress = isMobile
-        ? Math.min(progress / mobileAnimationEndProgress, 1)
-        : progress;
       const usableDuration = Math.max(0, video.duration - heroStartTime - 0.04);
-      const seekFrameRate = isMobile ? mobileSeekFrameRate : desktopSeekFrameRate;
-      const rawTargetTime = heroStartTime + animationProgress * usableDuration;
-      const targetTime = Math.round(rawTargetTime * seekFrameRate) / seekFrameRate;
-      const seekIntervalMs = 1000 / seekFrameRate;
+      const rawTargetTime = heroStartTime + progress * usableDuration;
+      const targetTime = Math.round(rawTargetTime * desktopSeekFrameRate) / desktopSeekFrameRate;
+      const seekIntervalMs = 1000 / desktopSeekFrameRate;
 
       const forceSync = forceNextSync;
       forceNextSync = false;
 
       if (
         !forceSync &&
-        progress > mobileStartResetProgress &&
         timestamp - lastSeekAt < seekIntervalMs
       ) {
         return;
@@ -335,18 +281,6 @@ export default function Hero() {
 
       lastSeekAt = timestamp;
 
-      if (isMobile && progress <= mobileStartResetProgress) {
-        if (hasLeftStart) {
-          hasLeftStart = false;
-          seekMobileVideoToStart();
-          return;
-        }
-
-        queueSeek(heroStartTime);
-        return;
-      }
-
-      if (progress > mobileStartResetProgress) hasLeftStart = true;
       queueSeek(targetTime);
     };
 
@@ -372,25 +306,20 @@ export default function Hero() {
 
     window.addEventListener("scroll", requestSync, { passive: true });
     window.addEventListener("scrollend", requestForcedSync, { passive: true });
-    window.addEventListener("touchend", requestForcedSync, { passive: true });
     window.addEventListener("resize", handleResize, { passive: true });
     reducedMotion.addEventListener("change", handleResize);
-    window.visualViewport?.addEventListener("resize", handleResize, { passive: true });
-    window.visualViewport?.addEventListener("scroll", requestSync, { passive: true });
 
     return () => {
       video.removeEventListener("seeked", handleSeeked);
       window.removeEventListener("scroll", requestSync);
       window.removeEventListener("scrollend", requestForcedSync);
-      window.removeEventListener("touchend", requestForcedSync);
       window.removeEventListener("resize", handleResize);
       reducedMotion.removeEventListener("change", handleResize);
-      window.visualViewport?.removeEventListener("resize", handleResize);
-      window.visualViewport?.removeEventListener("scroll", requestSync);
+      section.style.removeProperty("min-height");
       clearPresentedFrameWait();
       if (frame !== null) window.cancelAnimationFrame(frame);
     };
-  }, [ready]);
+  }, [ready, heroVideoVariant]);
 
   return (
     <section ref={sectionRef} className="scroll-hero relative bg-lpx-950 text-white">
@@ -398,10 +327,11 @@ export default function Hero() {
         <video
           key={heroVideoVariant}
           ref={videoRef}
-          className={`hero-video absolute inset-0 h-full w-full object-cover object-center ${ready && !seekingStartFrame ? "opacity-100" : "opacity-0"}`}
+          className={`hero-video absolute inset-0 h-full w-full object-cover object-center ${ready ? "opacity-100" : "opacity-0"}`}
           poster={heroVideo.poster}
           muted
           autoPlay
+          loop={heroVideoVariant === "mobile"}
           playsInline
           preload="auto"
           aria-hidden="true"
