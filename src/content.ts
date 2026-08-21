@@ -59,21 +59,15 @@ export const workflow: NumberedItem[] = [
 ];
 
 export const softwareExperiences = [
-  "SINE",
-  "Sala do Empreendedor",
-  "Arrecadação",
-  "Aplicações institucionais",
-  "Projetos personalizados",
+  "Atendimento ao trabalho e ao empreendedor",
+  "Arrecadação e serviços institucionais",
+  "Projetos personalizados para cada órgão",
 ];
 
 export const managementFeatures = [
-  "Atualização de atalhos",
-  "Organização das aplicações",
-  "Atualização de conteúdos",
-  "Configuração por equipamento",
-  "Acompanhamento da operação",
-  "Gerenciamento centralizado",
-  "Personalização por instituição",
+  "Conteúdos, atalhos e aplicações em um único painel",
+  "Configuração específica por equipamento e instituição",
+  "Acompanhamento centralizado da operação",
 ];
 
 export const operationalFeatures = [
@@ -104,12 +98,9 @@ export const operationalFeatures = [
 ];
 
 export const audiences = [
-  "Prefeituras",
-  "Secretarias municipais",
-  "SINE",
-  "Salas do Empreendedor",
-  "Arrecadação",
-  "Recepções institucionais",
+  "Prefeituras e secretarias municipais",
+  "SINE e Salas do Empreendedor",
+  "Arrecadação e recepções institucionais",
   "Pontos de atendimento ao cidadão",
 ];
 

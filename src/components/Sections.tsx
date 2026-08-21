@@ -130,18 +130,32 @@ export function WorkflowSection() {
           ))}
         </div>
 
-        <div className="mt-10 grid gap-10 lg:grid-cols-2 lg:gap-14">
-          <article className="border-t border-zinc-300 pt-6">
+        <div className="mt-10 grid border-y border-zinc-300 lg:grid-cols-2">
+          <article className="py-7 lg:border-r lg:border-zinc-300 lg:pr-10">
             <Eyebrow>Software personalizável</Eyebrow>
             <h3 className="text-[clamp(1.8rem,3vw,3.25rem)] font-black leading-[1.02] tracking-[-0.04em]">Um equipamento, diferentes experiências.</h3>
             <p className="mt-4 max-w-xl leading-7 text-zinc-600">Aplicações específicas para cada órgão, setor ou serviço, mantendo uma base tecnológica comum.</p>
-            <ul className="mt-6 grid gap-x-6 sm:grid-cols-2">{softwareExperiences.map((item) => <li key={item} className="border-b border-zinc-300 py-3 font-bold">{item}</li>)}</ul>
+            <ol className="mt-6 border-t border-zinc-300">
+              {softwareExperiences.map((item, index) => (
+                <li key={item} className="grid grid-cols-[2.5rem_1fr] gap-3 border-b border-zinc-300 py-3.5">
+                  <span className="font-mono text-xs font-black text-lpx-700">{String(index + 1).padStart(2, "0")}</span>
+                  <strong className="leading-6">{item}</strong>
+                </li>
+              ))}
+            </ol>
           </article>
-          <article className="border-t border-zinc-300 pt-6">
+          <article className="border-t border-zinc-300 py-7 lg:border-t-0 lg:pl-10">
             <Eyebrow>Gestão remota</Eyebrow>
             <h3 className="text-[clamp(1.8rem,3vw,3.25rem)] font-black leading-[1.02] tracking-[-0.04em]">O controle permanece com sua equipe.</h3>
             <p className="mt-4 max-w-xl leading-7 text-zinc-600">Ajustes e atualizações são centralizados para acompanhar a rotina da instituição.</p>
-            <ul className="mt-6 grid gap-x-6 sm:grid-cols-2">{managementFeatures.map((item) => <li key={item} className="border-b border-zinc-300 py-3 font-bold">{item}</li>)}</ul>
+            <ol className="mt-6 border-t border-zinc-300">
+              {managementFeatures.map((item, index) => (
+                <li key={item} className="grid grid-cols-[2.5rem_1fr] gap-3 border-b border-zinc-300 py-3.5">
+                  <span className="font-mono text-xs font-black text-lpx-700">{String(index + 1).padStart(2, "0")}</span>
+                  <strong className="leading-6">{item}</strong>
+                </li>
+              ))}
+            </ol>
           </article>
         </div>
       </div>
@@ -236,7 +250,14 @@ export function AudienceSection() {
           <div><Eyebrow>Para quem é</Eyebrow><h2 className="display-title max-w-[14ch]">Tecnologia para quem presta serviço ao cidadão.</h2></div>
           <p className="section-lead max-w-2xl lg:justify-self-end">Uma plataforma para instituições que precisam organizar serviços digitais em ambientes presenciais.</p>
         </div>
-        <ul className="mt-9 flex flex-wrap gap-2 border-y border-zinc-300 py-6">{audiences.map((item) => <li key={item} className="rounded-md border border-zinc-300 bg-[#f7f8f5] px-4 py-3 font-bold">{item}</li>)}</ul>
+        <ol className="mt-9 grid border-y border-zinc-300 md:grid-cols-2 lg:grid-cols-4">
+          {audiences.map((item, index) => (
+            <li key={item} className="grid min-h-28 grid-cols-[2.5rem_1fr] content-start gap-3 border-b border-zinc-300 py-6 md:px-5 md:odd:border-r md:first:pl-0 lg:border-b-0 lg:border-r lg:last:border-r-0 lg:last:pr-0">
+              <span className="font-mono text-xs font-black text-lpx-700">{String(index + 1).padStart(2, "0")}</span>
+              <strong className="text-lg leading-6 tracking-[-0.02em]">{item}</strong>
+            </li>
+          ))}
+        </ol>
 
         <div className="mt-10">
           <div className="grid gap-5 md:grid-cols-[.75fr_1.25fr] md:items-end">
