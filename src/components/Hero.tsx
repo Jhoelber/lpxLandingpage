@@ -31,12 +31,10 @@ const heroVideoSources = {
     poster: heroPosterDesktop,
   },
 } as const;
-const desktopSeekFrameRate = 24;
 
 export default function Hero() {
   const sectionRef = useRef<HTMLElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  const decoderPrimedRef = useRef(false);
   const [heroVideoVariant, setHeroVideoVariant] = useState<keyof typeof heroVideoSources>(() =>
     typeof window !== "undefined" &&
     window.matchMedia(`(max-width: ${mobileBreakpoint - 1}px)`).matches
@@ -65,7 +63,6 @@ export default function Hero() {
       const nextVariant = mobileMedia.matches ? "mobile" : "desktop";
       if (nextVariant === heroVideoVariant) return;
 
-      decoderPrimedRef.current = false;
       setReady(false);
       setHeroVideoVariant(nextVariant);
     };
@@ -78,77 +75,12 @@ export default function Hero() {
     const video = videoRef.current;
     if (!video) return;
 
-    if (heroVideoVariant === "mobile") {
-      const revealVideo = () => {
-        decoderPrimedRef.current = true;
-        setReady(true);
-      };
+    const revealVideo = () => setReady(true);
 
-      video.addEventListener("canplay", revealVideo);
-      if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) revealVideo();
+    video.addEventListener("canplay", revealVideo);
+    if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) revealVideo();
 
-      return () => video.removeEventListener("canplay", revealVideo);
-    }
-
-    let cancelled = false;
-    let priming = false;
-    let primeFrame: number | null = null;
-    let primeFallback: number | null = null;
-
-    const primeDecoderFromTouch = () => {
-      if (
-        decoderPrimedRef.current ||
-        priming ||
-        video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA
-      ) {
-        return;
-      }
-
-      priming = true;
-      const playAttempt = video.play();
-
-      void playAttempt
-        .then(() => {
-          const finishPriming = () => {
-            if (cancelled || !priming) return;
-            if (primeFrame !== null && typeof video.cancelVideoFrameCallback === "function") {
-              video.cancelVideoFrameCallback(primeFrame);
-            }
-            if (primeFallback !== null) window.clearTimeout(primeFallback);
-            primeFallback = null;
-            primeFrame = null;
-            priming = false;
-            decoderPrimedRef.current = true;
-            video.pause();
-            setReady(true);
-          };
-
-          if (typeof video.requestVideoFrameCallback === "function") {
-            primeFrame = video.requestVideoFrameCallback(finishPriming);
-            primeFallback = window.setTimeout(finishPriming, 600);
-          } else {
-            window.requestAnimationFrame(finishPriming);
-          }
-        })
-        .catch(() => {
-          priming = false;
-          // Safari can reject autoplay; the next trusted touch retries it.
-        });
-    };
-
-    video.addEventListener("canplay", primeDecoderFromTouch);
-    window.addEventListener("touchstart", primeDecoderFromTouch, { passive: true });
-    if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) primeDecoderFromTouch();
-
-    return () => {
-      cancelled = true;
-      video.removeEventListener("canplay", primeDecoderFromTouch);
-      window.removeEventListener("touchstart", primeDecoderFromTouch);
-      if (primeFallback !== null) window.clearTimeout(primeFallback);
-      if (primeFrame !== null && typeof video.cancelVideoFrameCallback === "function") {
-        video.cancelVideoFrameCallback(primeFrame);
-      }
-    };
+    return () => video.removeEventListener("canplay", revealVideo);
   }, [heroVideoVariant]);
 
   useEffect(() => {
@@ -157,185 +89,46 @@ export default function Hero() {
     const section = sectionRef.current;
     const video = videoRef.current;
     if (!section || !video) return;
-    const activeVideo = video;
 
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let isVisible = true;
 
-    if (heroVideoVariant === "mobile") {
-      let isVisible = true;
-
-      const updatePlayback = () => {
-        if (reducedMotion.matches || document.hidden || !isVisible) {
-          video.pause();
-          if (reducedMotion.matches) video.currentTime = heroStartTime;
-          return;
-        }
-
-        if (video.ended) video.currentTime = heroStartTime;
-        void video.play().catch((error: DOMException) => {
-          if (error.name !== "AbortError" && error.name !== "NotAllowedError") {
-            console.warn("Não foi possível iniciar o vídeo da hero no mobile.", error);
-          }
-        });
-      };
-
-      const observer = new IntersectionObserver(
-        ([entry]) => {
-          isVisible = entry.isIntersecting;
-          updatePlayback();
-        },
-        { threshold: 0.05 },
-      );
-
-      section.style.minHeight = "100dvh";
-      observer.observe(section);
-      document.addEventListener("visibilitychange", updatePlayback);
-      reducedMotion.addEventListener("change", updatePlayback);
-      updatePlayback();
-
-      return () => {
-        observer.disconnect();
-        document.removeEventListener("visibilitychange", updatePlayback);
-        reducedMotion.removeEventListener("change", updatePlayback);
-        section.style.removeProperty("min-height");
+    const updatePlayback = () => {
+      if (reducedMotion.matches || document.hidden || !isVisible) {
         video.pause();
-      };
-    }
-
-    let frame: number | null = null;
-    let pendingTime: number | null = null;
-    let seekInProgress = false;
-    let lastSeekAt = Number.NEGATIVE_INFINITY;
-    let forceNextSync = false;
-    let presentedFrameCallback: number | null = null;
-    let presentedFrameFallback: number | null = null;
-
-    function clearPresentedFrameWait() {
-      if (
-        presentedFrameCallback !== null &&
-        typeof activeVideo.cancelVideoFrameCallback === "function"
-      ) {
-        activeVideo.cancelVideoFrameCallback(presentedFrameCallback);
-      }
-      if (presentedFrameFallback !== null) window.clearTimeout(presentedFrameFallback);
-      presentedFrameCallback = null;
-      presentedFrameFallback = null;
-    }
-
-    function completeSeek() {
-      if (!seekInProgress) return;
-      clearPresentedFrameWait();
-      seekInProgress = false;
-      applyPendingSeek();
-    }
-
-    function applyPendingSeek() {
-      if (pendingTime === null || seekInProgress) return;
-
-      const targetTime = pendingTime;
-      pendingTime = null;
-
-      const minimumSeekDifference = 0.75 / desktopSeekFrameRate;
-
-      if (Math.abs(activeVideo.currentTime - targetTime) <= minimumSeekDifference) {
+        if (reducedMotion.matches) video.currentTime = heroStartTime;
         return;
       }
 
-      seekInProgress = true;
-
-      if (typeof activeVideo.requestVideoFrameCallback === "function") {
-        presentedFrameCallback = activeVideo.requestVideoFrameCallback(() => {
-          presentedFrameCallback = null;
-          completeSeek();
-        });
-        presentedFrameFallback = window.setTimeout(completeSeek, 600);
-      }
-
-      const seekableVideo = activeVideo as HTMLVideoElement & {
-        fastSeek?: (time: number) => void;
-      };
-
-      if (typeof seekableVideo.fastSeek === "function") seekableVideo.fastSeek(targetTime);
-      else seekableVideo.currentTime = targetTime;
-    }
-
-    const queueSeek = (targetTime: number) => {
-      pendingTime = targetTime;
-      applyPendingSeek();
+      if (video.ended) video.currentTime = heroStartTime;
+      void video.play().catch((error: DOMException) => {
+        if (error.name !== "AbortError" && error.name !== "NotAllowedError") {
+          console.warn("Não foi possível iniciar o vídeo da hero.", error);
+        }
+      });
     };
 
-    const handleSeeked = () => {
-      if (typeof video.requestVideoFrameCallback !== "function") completeSeek();
-    };
-
-    const updateSectionHeight = () => {
-      section.style.minHeight = reducedMotion.matches ? "100dvh" : "194dvh";
-    };
-
-    const syncVideo = (timestamp: number) => {
-      frame = null;
-      if (reducedMotion.matches) {
-        queueSeek(heroStartTime);
-        return;
-      }
-
-      const rect = section.getBoundingClientRect();
-      const scrollable = Math.max(1, rect.height - window.innerHeight);
-      const progress = Math.min(Math.max(-rect.top / scrollable, 0), 1);
-      const usableDuration = Math.max(0, video.duration - heroStartTime - 0.04);
-      const rawTargetTime = heroStartTime + progress * usableDuration;
-      const targetTime = Math.round(rawTargetTime * desktopSeekFrameRate) / desktopSeekFrameRate;
-      const seekIntervalMs = 1000 / desktopSeekFrameRate;
-
-      const forceSync = forceNextSync;
-      forceNextSync = false;
-
-      if (
-        !forceSync &&
-        timestamp - lastSeekAt < seekIntervalMs
-      ) {
-        return;
-      }
-
-      lastSeekAt = timestamp;
-
-      queueSeek(targetTime);
-    };
-
-    const requestSync = () => {
-      if (frame === null) frame = window.requestAnimationFrame(syncVideo);
-    };
-
-    const requestForcedSync = () => {
-      forceNextSync = true;
-      requestSync();
-    };
-
-    const handleResize = () => {
-      updateSectionHeight();
-      requestForcedSync();
-    };
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        isVisible = entry.isIntersecting;
+        updatePlayback();
+      },
+      { threshold: 0.05 },
+    );
 
     video.muted = true;
-    video.pause();
-    video.addEventListener("seeked", handleSeeked);
-    updateSectionHeight();
-    requestSync();
-
-    window.addEventListener("scroll", requestSync, { passive: true });
-    window.addEventListener("scrollend", requestForcedSync, { passive: true });
-    window.addEventListener("resize", handleResize, { passive: true });
-    reducedMotion.addEventListener("change", handleResize);
+    section.style.minHeight = "100dvh";
+    observer.observe(section);
+    document.addEventListener("visibilitychange", updatePlayback);
+    reducedMotion.addEventListener("change", updatePlayback);
+    updatePlayback();
 
     return () => {
-      video.removeEventListener("seeked", handleSeeked);
-      window.removeEventListener("scroll", requestSync);
-      window.removeEventListener("scrollend", requestForcedSync);
-      window.removeEventListener("resize", handleResize);
-      reducedMotion.removeEventListener("change", handleResize);
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", updatePlayback);
+      reducedMotion.removeEventListener("change", updatePlayback);
       section.style.removeProperty("min-height");
-      clearPresentedFrameWait();
-      if (frame !== null) window.cancelAnimationFrame(frame);
+      video.pause();
     };
   }, [ready, heroVideoVariant]);
 
@@ -349,7 +142,7 @@ export default function Hero() {
           poster={heroVideo.poster}
           muted
           autoPlay
-          loop={heroVideoVariant === "mobile"}
+          loop
           playsInline
           preload="auto"
           aria-hidden="true"
