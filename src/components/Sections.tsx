@@ -26,7 +26,6 @@ import {
 const contactHref =
   "https://wa.me/5543996619529?text=Ol%C3%A1%2C%20gostaria%20de%20conhecer%20a%20solu%C3%A7%C3%A3o%20de%20totens%20da%20LPX.";
 const phoneHref = "tel:+5543996619529";
-const emailHref = "mailto:atendimento@lpxtech.com.br";
 
 function Eyebrow({ children, light = false }: { children: string; light?: boolean }) {
   return <p className={`section-eyebrow ${light ? "text-lpx-300" : "text-lpx-700"}`}>{children}</p>;
@@ -41,7 +40,7 @@ export function RealProjectsSection() {
             <Eyebrow light>Projeto em operação</Eyebrow>
             <h2 className="display-title max-w-[15ch]">Tecnologia aplicada ao atendimento real.</h2>
           </div>
-          <p className="section-lead max-w-2xl text-white/68 lg:justify-self-end">
+          <p className="section-lead max-w-2xl text-white/78 lg:justify-self-end">
             A plataforma assume diferentes funções conforme o setor, mantendo uma base tecnológica comum e uma experiência adaptada ao serviço oferecido.
           </p>
         </div>
@@ -58,7 +57,7 @@ export function RealProjectsSection() {
           <div className="flex flex-col border-t border-white/18 pt-5 lg:border-l lg:border-t-0 lg:pl-10 lg:pt-0">
             <span className="font-mono text-xs font-black uppercase tracking-[.12em] text-lpx-300">Caso 01 / Em operação</span>
             <h3 className="mt-3 text-[clamp(2rem,3.8vw,3.9rem)] font-black leading-[.96] tracking-[-0.04em]">Sala do Empreendedor</h3>
-            <p className="mt-5 max-w-xl text-base leading-7 text-white/66 md:text-lg md:leading-8">Acesso simplificado a serviços, orientações e ferramentas voltadas ao empreendedor.</p>
+            <p className="mt-5 max-w-xl text-base leading-7 text-white/78 md:text-lg md:leading-8">Acesso simplificado a serviços, orientações e ferramentas voltadas ao empreendedor.</p>
             <dl className="mt-8 grid border-t border-white/18 sm:grid-cols-3 lg:mt-auto">
               {[["Base", "Equipamento LPX"], ["Experiência", "Software personalizado"], ["Operação", "Atendimento presencial"]].map(([term, detail]) => (
                 <div key={term} className="border-b border-white/18 py-5 sm:border-r sm:px-5 sm:first:pl-0 sm:last:border-r-0">
@@ -107,7 +106,7 @@ export function PlatformSection() {
 
 export function WorkflowSection() {
   return (
-    <section id="como-funciona" className="section-shell bg-[#eef2ed]">
+    <section id="como-funciona" className="section-shell bg-[#edf2fb]">
       <div className="section-wrap">
         <div className="grid gap-7 lg:grid-cols-[1.08fr_.92fr] lg:items-end lg:gap-16">
           <div>
@@ -198,7 +197,7 @@ function RotatingTotemVideo() {
 
 export function HardwareSection() {
   return (
-    <section id="hardware" className="section-shell bg-[#f7f8f5]">
+    <section id="hardware" className="section-shell bg-[#f6f8fc]">
       <div className="section-wrap">
         <div className="grid items-center gap-10 lg:grid-cols-[1.1fr_.9fr] lg:gap-16">
           <RotatingTotemVideo />
@@ -284,13 +283,13 @@ export function Footer() {
         <div className="grid gap-8 lg:grid-cols-[1.08fr_.92fr] lg:items-end lg:gap-16">
           <div><Eyebrow light>Converse com a LPX</Eyebrow><h2 className="max-w-[14ch] text-balance text-[clamp(2.15rem,4.4vw,4.75rem)] font-black leading-[.96] tracking-[-0.045em]">Leve o autoatendimento para sua instituição.</h2></div>
           <div className="lg:justify-self-end">
-            <p className="max-w-xl text-base leading-7 text-white/70 md:text-lg md:leading-8">Apresente a necessidade do seu órgão e veja como equipamento, software e gestão podem trabalhar juntos.</p>
+            <p className="max-w-xl text-base leading-7 text-white/80 md:text-lg md:leading-8">Apresente a necessidade do seu órgão e veja como equipamento, software e gestão podem trabalhar juntos.</p>
             <a className="mt-6 inline-flex min-h-13 items-center rounded-md bg-white px-6 font-black text-lpx-950 transition hover:bg-lpx-100 focus-visible:outline-white" href={contactHref} target="_blank" rel="noreferrer">Falar pelo WhatsApp</a>
           </div>
         </div>
         <div className="mt-12 grid gap-6 border-t border-white/16 pt-7 sm:grid-cols-[1fr_auto] sm:items-end">
-          <div><p className="font-black">LPX Tech — Desenvolvimento e Inovação</p><p className="mt-2 max-w-lg text-sm leading-6 text-white/55">Totens, software personalizado e gestão remota para serviços públicos.</p></div>
-          <address className="flex flex-col gap-2 text-sm not-italic sm:items-end"><a className="text-white/65 transition hover:text-white" href={phoneHref}>(43) 9 9661-9529</a><a className="text-white/65 transition hover:text-white" href={emailHref}>atendimento@lpxtech.com.br</a></address>
+          <div><img src="/brand/lpx-logo-white.png" alt="LPX Tech" width="440" height="212" loading="lazy" className="h-12 w-auto" /><p className="mt-4 max-w-lg text-sm leading-6 text-white/75">Totens, software personalizado e gestão remota para serviços públicos.</p></div>
+          <address className="flex flex-col gap-2 text-sm not-italic sm:items-end"><a className="text-white/80 transition hover:text-white" href={phoneHref}>(43) 9 9661-9529</a><a className="text-white/80 transition hover:text-white" href="https://lpxtech.com.br/cartao">Cartão digital</a></address>
         </div>
       </div>
     </footer>

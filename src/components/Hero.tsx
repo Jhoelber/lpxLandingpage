@@ -371,10 +371,7 @@ export default function Hero() {
         <header className="absolute inset-x-0 top-0 z-30 border-b border-white/12 bg-lpx-950/85 md:bg-lpx-950/60 md:backdrop-blur-xl">
           <div className="mx-auto flex min-h-18 max-w-[1540px] items-center justify-between gap-4 px-5 py-3 sm:px-8 md:px-12 lg:px-16">
             <a href="#inicio" className="flex min-w-0 items-center gap-3 font-extrabold">
-              <span className="grid h-10 w-12 shrink-0 place-items-center rounded-lg bg-lpx-600 text-sm font-black text-white">
-                LPX
-              </span>
-              <span className="hidden truncate sm:inline">Desenvolvimento e Inovação</span>
+              <img src="/brand/lpx-logo-white.png" alt="LPX Tech" width="440" height="212" className="h-10 w-auto shrink-0" />
             </a>
 
             <nav className="hidden items-center gap-1 text-sm text-white/78 xl:flex" aria-label="Navegação principal">
@@ -436,7 +433,7 @@ export default function Hero() {
         </header>
 
         <div id="inicio" className="relative z-10 mx-auto grid w-full max-w-[1540px] content-center pt-6">
-          <h1 className="max-w-[10.5ch] text-[clamp(2.25rem,10.8vw,4.35rem)] font-black leading-[.9] tracking-[-0.045em] md:text-[clamp(4rem,7.2vw,7.6rem)] md:leading-[.86]">
+          <h1 className="max-w-[11.5ch] text-[clamp(2rem,9.4vw,4.35rem)] font-black leading-[.9] tracking-[-0.045em] md:text-[clamp(4rem,7.2vw,7.6rem)] md:leading-[.86]">
             Autoatendimento inteligente para serviços públicos.
           </h1>
           <p className="mt-6 max-w-xl text-base leading-7 text-white/78 sm:text-lg md:mt-7 md:max-w-2xl md:text-xl md:leading-8">
