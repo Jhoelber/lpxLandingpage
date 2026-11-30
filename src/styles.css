@@ -1,12 +1,13 @@
 @import "tailwindcss";
 
 @theme {
-  --color-lpx-50: #f5f8f4;
-  --color-lpx-100: #e8eee8;
-  --color-lpx-300: #9fcab7;
-  --color-lpx-600: #236c51;
-  --color-lpx-700: #18543e;
-  --color-lpx-950: #101611;
+  --color-lpx-50: #f4f7fd;
+  --color-lpx-100: #e4ecfa;
+  --color-lpx-300: #8db8ff;
+  --color-lpx-600: #1f5fe0;
+  --color-lpx-700: #1a4fbf;
+  --color-lpx-950: #0a1630;
+  --font-display: "Sora", "Segoe UI", Arial, sans-serif;
 }
 
 * {
@@ -23,10 +24,19 @@ body {
   min-width: 320px;
   margin: 0;
   overflow-x: clip;
-  background: #f7f8f5;
-  color: #101611;
-  font-family: Aptos, "Segoe UI", system-ui, sans-serif;
+  background: #f6f8fc;
+  color: #0e1c3b;
+  font-family: "Inter", "Segoe UI", system-ui, sans-serif;
   text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3,
+h4,
+.display-title,
+.difference-expression {
+  font-family: var(--font-display);
 }
 
 button,
@@ -51,7 +61,7 @@ video {
 
 a:focus-visible,
 button:focus-visible {
-  outline: 3px solid rgb(35 108 81 / 0.55);
+  outline: 3px solid rgb(31 95 224 / 0.55);
   outline-offset: 4px;
 }
 
@@ -73,16 +83,16 @@ button:focus-visible {
 
 .section-eyebrow {
   margin-bottom: 1.25rem;
-  font-size: 0.7rem;
-  font-weight: 900;
+  font-size: 0.75rem;
+  font-weight: 800;
   letter-spacing: 0.16em;
   text-transform: uppercase;
 }
 
 .display-title {
-  font-size: clamp(2.5rem, 4.8vw, 5rem);
-  font-weight: 900;
-  letter-spacing: -0.045em;
+  font-size: clamp(2.4rem, 4.4vw, 4.6rem);
+  font-weight: 700;
+  letter-spacing: -0.035em;
   line-height: 0.95;
   text-wrap: balance;
 }
@@ -116,8 +126,8 @@ button:focus-visible {
 
 .hero-overlay {
   background:
-    linear-gradient(90deg, rgb(8 13 10 / 0.94), rgb(8 13 10 / 0.66) 45%, rgb(8 13 10 / 0.08)),
-    linear-gradient(0deg, rgb(8 13 10 / 0.76), transparent 55%, rgb(8 13 10 / 0.22));
+    linear-gradient(90deg, rgb(6 12 30 / 0.94), rgb(6 12 30 / 0.66) 45%, rgb(6 12 30 / 0.08)),
+    linear-gradient(0deg, rgb(6 12 30 / 0.76), transparent 55%, rgb(6 12 30 / 0.22));
 }
 
 .difference-expression {
@@ -127,13 +137,13 @@ button:focus-visible {
   gap: clamp(0.5rem, 2vw, 2rem);
   margin: 0;
   font-size: clamp(1.4rem, 2.8vw, 3.35rem);
-  font-weight: 900;
+  font-weight: 700;
   letter-spacing: -0.045em;
   line-height: 0.95;
 }
 
 .difference-expression b {
-  color: #236c51;
+  color: #1f5fe0;
   font-weight: 400;
 }
 
@@ -208,8 +218,8 @@ button:focus-visible {
 
   .hero-overlay {
     background:
-      linear-gradient(90deg, rgb(8 13 10 / 0.88), rgb(8 13 10 / 0.28)),
-      linear-gradient(0deg, rgb(8 13 10 / 0.76), transparent 58%, rgb(8 13 10 / 0.32));
+      linear-gradient(90deg, rgb(6 12 30 / 0.88), rgb(6 12 30 / 0.28)),
+      linear-gradient(0deg, rgb(6 12 30 / 0.76), transparent 58%, rgb(6 12 30 / 0.32));
   }
 
   .difference-expression {
