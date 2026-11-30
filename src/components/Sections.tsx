@@ -195,6 +195,39 @@ function RotatingTotemVideo() {
   );
 }
 
+function BlueprintViewer() {
+  const dialogRef = useRef<HTMLDialogElement | null>(null);
+  const open = () => dialogRef.current?.showModal();
+  const close = () => dialogRef.current?.close();
+
+  return (
+    <>
+      <button type="button" onClick={open} aria-label="Ampliar imagem técnica do novo totem" className="group block w-full cursor-zoom-in text-left">
+        <picture className="block">
+          <source srcSet={`${dimensions640Avif} 640w, ${dimensions1024Avif} 1024w, ${dimensions1672Avif} 1672w`} sizes="(max-width: 1023px) calc(100vw - 40px), 62vw" type="image/avif" />
+          <source srcSet={`${dimensions640Webp} 640w, ${dimensions1024Webp} 1024w, ${dimensions1672Webp} 1672w`} sizes="(max-width: 1023px) calc(100vw - 40px), 62vw" type="image/webp" />
+          <img src={dimensions640Webp} alt="Projeto técnico do novo totem LPX com vistas frontal, lateral e traseira e respectivas dimensões" width="1672" height="941" loading="lazy" decoding="async" className="h-auto w-full object-contain" />
+        </picture>
+        <span className="mt-4 inline-block border-b border-lpx-700 pb-1 text-sm font-extrabold text-lpx-700 group-hover:border-transparent">Ampliar imagem técnica</span>
+      </button>
+      <dialog
+        ref={dialogRef}
+        className="blueprint-dialog"
+        aria-label="Projeto técnico do novo totem LPX"
+        onClick={(event) => { if (event.target === event.currentTarget) close(); }}
+      >
+        <div className="relative">
+          <button type="button" onClick={close} className="absolute right-3 top-3 z-10 grid h-11 w-11 place-items-center rounded-full bg-lpx-950 text-2xl leading-none text-white hover:bg-lpx-700" aria-label="Fechar imagem ampliada">×</button>
+          <picture className="block">
+            <source srcSet={dimensions1672Avif} type="image/avif" />
+            <img src={dimensions1672Webp} alt="Projeto técnico do novo totem LPX com vistas frontal, lateral e traseira e respectivas dimensões" width="1672" height="941" loading="lazy" decoding="async" className="h-auto max-h-[94vh] w-full object-contain" />
+          </picture>
+        </div>
+      </dialog>
+    </>
+  );
+}
+
 export function HardwareSection() {
   return (
     <section id="hardware" className="section-shell bg-[#f6f8fc]">
@@ -214,14 +247,7 @@ export function HardwareSection() {
             <h3 className="max-w-[14ch] text-[clamp(1.8rem,3vw,3.3rem)] font-black leading-[.98] tracking-[-0.04em]">Dimensões para planejar a implantação.</h3>
             <p className="mt-4 max-w-md leading-7 text-zinc-600">Consulte as vistas frontal, lateral e traseira sem perder os detalhes das medidas originais.</p>
           </div>
-          <a href={dimensions1672Webp} target="_blank" rel="noreferrer" aria-label="Abrir imagem técnica do novo totem em tamanho completo" className="group block">
-            <picture className="block">
-              <source srcSet={`${dimensions640Avif} 640w, ${dimensions1024Avif} 1024w, ${dimensions1672Avif} 1672w`} sizes="(max-width: 1023px) calc(100vw - 40px), 62vw" type="image/avif" />
-              <source srcSet={`${dimensions640Webp} 640w, ${dimensions1024Webp} 1024w, ${dimensions1672Webp} 1672w`} sizes="(max-width: 1023px) calc(100vw - 40px), 62vw" type="image/webp" />
-              <img src={dimensions640Webp} alt="Projeto técnico do novo totem LPX com vistas frontal, lateral e traseira e respectivas dimensões" width="1672" height="941" loading="lazy" decoding="async" className="h-auto w-full object-contain" />
-            </picture>
-            <span className="mt-4 inline-block border-b border-lpx-700 pb-1 text-sm font-extrabold text-lpx-700 group-hover:border-transparent">Ampliar imagem técnica</span>
-          </a>
+          <BlueprintViewer />
         </div>
 
         <div id="recursos" className="mt-11 scroll-mt-24 border-t border-zinc-300 pt-9">

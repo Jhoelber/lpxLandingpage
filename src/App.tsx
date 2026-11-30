@@ -1,3 +1,4 @@
+import FloatingWhatsApp from "./components/FloatingWhatsApp";
 import Hero from "./components/Hero";
 import {
   AudienceSection,
@@ -20,6 +21,7 @@ export default function App() {
         <AudienceSection />
       </main>
       <Footer />
+      <FloatingWhatsApp />
     </>
   );
 }
