@@ -247,3 +247,72 @@ button:focus-visible {
     transition-duration: 1ms !important;
   }
 }
+
+.floating-whatsapp {
+  position: fixed;
+  right: calc(1rem + env(safe-area-inset-right, 0px));
+  bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+  z-index: 40;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 3.5rem;
+  padding: 0 1.1rem 0 0.9rem;
+  border-radius: 999px;
+  background: #25d366;
+  color: #fff;
+  font-weight: 700;
+  box-shadow: 0 12px 30px rgb(10 22 48 / 0.35);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(16px) scale(0.96);
+  transition: opacity 200ms ease, transform 200ms ease, background-color 150ms ease;
+}
+
+.floating-whatsapp.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: none;
+}
+
+.floating-whatsapp:hover {
+  background: #1ebe5b;
+}
+
+.floating-whatsapp:focus-visible {
+  outline: 3px solid rgb(31 95 224 / 0.7);
+  outline-offset: 3px;
+}
+
+@media (max-width: 639px) {
+  .floating-whatsapp {
+    width: 3.5rem;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .floating-whatsapp-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
+
+.blueprint-dialog {
+  width: min(96vw, 1500px);
+  max-width: none;
+  max-height: 94vh;
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  background: #fff;
+  overflow: hidden;
+}
+
+.blueprint-dialog::backdrop {
+  background: rgb(6 12 30 / 0.82);
+}
